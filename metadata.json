@@ -1,0 +1,8 @@
+{
+  "name": "Game Studio",
+  "description": "Next-gen AI game studio featuring procedural enemy variance, Gemini 4+ game director, Manus.iam Nimbus Roofing MCP handshake, Google Drive shared folder sync, and Illuminati archives.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
