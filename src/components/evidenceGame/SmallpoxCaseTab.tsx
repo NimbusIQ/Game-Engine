@@ -8,15 +8,20 @@ import {
   PlusCircle,
   CheckCircle2,
   ShieldAlert,
+  Sparkles,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { HypothesisNode } from './types';
 import { soundFx } from '../../services/audioSynth';
 import { mcpService } from '../../services/mcpHandshakeService';
+import { EvidenceAiAnalysis, geminiGameService } from '../../services/geminiService';
 
 type DossierTab = 'summary' | 'evidence' | 'contradictions' | 'experts' | 'analysis';
 
 interface SmallpoxCaseTabProps {
   onAddToEvidenceBoard?: (node: HypothesisNode) => void;
+  appliedTruthLayerIds?: string[];
+  onDeployToSovereignEarth?: (recordId: string) => void;
 }
 
 const EVIDENCE_POINTS = [
@@ -52,12 +57,39 @@ const EVIDENCE_POINTS = [
   },
 ];
 
-export const SmallpoxCaseTab: React.FC<SmallpoxCaseTabProps> = ({ onAddToEvidenceBoard }) => {
+export const SmallpoxCaseTab: React.FC<SmallpoxCaseTabProps> = ({
+  onAddToEvidenceBoard,
+  appliedTruthLayerIds = [],
+  onDeployToSovereignEarth,
+}) => {
+  const isBridged = appliedTruthLayerIds.includes('tl_meso_smallpox_1520');
   const [activeTab, setActiveTab] = useState<DossierTab>('summary');
   const [playerNotes, setPlayerNotes] = useState<string>(
     'Most credible evidence supports a combination of disease, warfare, political fragmentation, and alliance dynamics — not a single cause.'
   );
   const [pinned, setPinned] = useState(false);
+  const [aiBrief, setAiBrief] = useState<EvidenceAiAnalysis | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const handleAiCrossExamine = async () => {
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const res = await geminiGameService.analyzeEvidence({
+        contextType: 'evidence_verdict',
+        subject: 'Smallpox & Mesoamerica (~1520 CE)',
+        summary: playerNotes,
+        items: EVIDENCE_POINTS.map((p) => `[${p.status}] ${p.label}: ${p.note}`),
+      });
+      setAiBrief(res);
+      soundFx.playPowerup();
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'AI forensic brief unavailable.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const handlePinToBoard = () => {
     const newNode: HypothesisNode = {
@@ -121,18 +153,60 @@ export const SmallpoxCaseTab: React.FC<SmallpoxCaseTabProps> = ({ onAddToEvidenc
             </h2>
           </div>
 
-          <button
-            onClick={handlePinToBoard}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 whitespace-nowrap transition-colors ${
-              pinned
-                ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-200'
-                : 'bg-amber-500 hover:bg-amber-400 text-black'
-            }`}
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>{pinned ? 'Pinned to Evidence Board' : 'Add to Evidence Board'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handleAiCrossExamine}
+              disabled={aiLoading}
+              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-colors"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{aiLoading ? 'Cross-Examining...' : 'AI Forensic Brief'}</span>
+            </button>
+
+            {onDeployToSovereignEarth && (
+              <button
+                onClick={() => onDeployToSovereignEarth('tl_meso_smallpox_1520')}
+                disabled={isBridged}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition-colors ${
+                  isBridged
+                    ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-200'
+                    : 'bg-emerald-500 hover:bg-emerald-400 text-black'
+                }`}
+              >
+                <ArrowLeftRight className="w-4 h-4" />
+                <span>{isBridged ? 'Bridged to Nexus' : 'Bridge Evidence to Nexus'}</span>
+              </button>
+            )}
+
+            <button
+              onClick={handlePinToBoard}
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 whitespace-nowrap transition-colors ${
+                pinned
+                  ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-200'
+                  : 'bg-amber-500 hover:bg-amber-400 text-black'
+              }`}
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>{pinned ? 'Pinned to Evidence Board' : 'Add to Evidence Board'}</span>
+            </button>
+          </div>
         </div>
+
+        {(aiBrief || aiError) && (
+          <div className="p-4 rounded-xl bg-indigo-950/30 border border-indigo-500/35 text-xs space-y-1.5">
+            {aiError && <p className="text-amber-300">{aiError}</p>}
+            {aiBrief && (
+              <>
+                <div className="flex justify-between font-mono text-[11px] text-indigo-300">
+                  <span>Gemini 4 AI Commentary ({aiBrief.verdictCategory})</span>
+                  <span>Confidence: {aiBrief.confidenceScore}%</span>
+                </div>
+                <p className="text-slate-200 leading-relaxed">{aiBrief.analysis}</p>
+                <p className="text-amber-300 text-[11px]">Next Inquiry: {aiBrief.nextQuestion}</p>
+              </>
+            )}
+          </div>
+        )}
 
         {/* 5 Dossier Sub-Tabs */}
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-4">

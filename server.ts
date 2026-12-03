@@ -3,7 +3,13 @@ import express, { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
-import { ADVISOR_MODEL_NAME, analyzeWorldStateForAdvice } from './server/advisor';
+import {
+  ADVISOR_MODEL_NAME,
+  analyzeLastHumanSituation,
+  analyzeWorldStateForAdvice,
+  evaluateTrustLayerClaim,
+  interpretNaturalLanguageDirective,
+} from './server/advisor';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,6 +58,43 @@ async function startServer() {
       const worldState = req.body?.worldState ?? req.body;
       const decision = await analyzeWorldStateForAdvice(worldState);
       res.json(decision);
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post('/api/advisor/interpret', async (req: Request, res: Response) => {
+    try {
+      const worldState = req.body?.worldState;
+      const intent = req.body?.intent;
+      const decision = await interpretNaturalLanguageDirective(worldState, intent);
+      res.json(decision);
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post('/api/trust-layer/triage', async (req: Request, res: Response) => {
+    try {
+      const claim = req.body?.claim;
+      const proposedSource = req.body?.proposedSource;
+      const triage = await evaluateTrustLayerClaim(claim, proposedSource);
+      res.json(triage);
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post('/api/last-human/briefing', async (req: Request, res: Response) => {
+    try {
+      const snapshot = req.body?.snapshot;
+      const question = req.body?.question || '';
+      if (!snapshot || typeof snapshot.day !== 'number') {
+        res.status(400).json({ error: 'Valid Last Human state snapshot is required.' });
+        return;
+      }
+      const advice = await analyzeLastHumanSituation(snapshot, String(question));
+      res.json(advice);
     } catch (err) {
       handleApiError(res, err);
     }
@@ -215,6 +258,50 @@ async function startServer() {
 
       const parsed = JSON.parse((response.text ?? '{}').trim());
       res.json(parsed);
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.post('/api/gemini/nimbus-draft', async (req: Request, res: Response) => {
+    try {
+      const { profile, selectedRecords, focusGoal } = req.body ?? {};
+      const ai = getGeminiClient();
+
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: `You are an editorial & technical systems architect updating the live web profile for NIMBUS iQ AI using strictly the verified studio data below. Do NOT invent fake historical citations or unsupported claims. Focus Goal: ${String(
+          focusGoal || 'Highlight evidence-driven historical investigation and deterministic simulation'
+        )}. Current Profile: ${JSON.stringify(profile || {})}. Selected TruthLayer Records: ${JSON.stringify(
+          selectedRecords || []
+        )}. Return crisp, authoritative, non-sensational copy.`,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              heroHeadline: { type: Type.STRING },
+              tagline: { type: Type.STRING },
+              missionSummary: { type: Type.STRING },
+              seoDescription: { type: Type.STRING },
+              featuredSectionNote: { type: Type.STRING },
+            },
+            required: [
+              'heroHeadline',
+              'tagline',
+              'missionSummary',
+              'seoDescription',
+              'featuredSectionNote',
+            ],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      res.json({
+        ...parsed,
+        model: MODEL_NAME,
+      });
     } catch (err) {
       handleApiError(res, err);
     }

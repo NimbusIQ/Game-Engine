@@ -71,10 +71,16 @@ export interface CampaignLogEntry {
   checksum: string;
 }
 
+export type ScenarioId = 'standard' | 'arid_crisis' | 'valkar_escalation';
+
 export type GameCommand =
   | {
       type: 'AUTHORIZE_DIRECTIVE';
       actionId: string;
+    }
+  | {
+      type: 'APPLY_TRUTHLAYER_PRECEDENT';
+      recordId: string;
     }
   | {
       type: 'ADVANCE_YEAR';
@@ -98,6 +104,7 @@ export type CampaignStatus = 'active' | 'victory_hegemony' | 'victory_accord' | 
 export interface WorldState {
   rulesetVersion: string;
   contentVersion: string;
+  scenarioId: ScenarioId;
   seed: number;
   rngCursor: number;
   year: number;
@@ -112,6 +119,7 @@ export interface WorldState {
   metrics: Metrics;
   cities: CityState[];
   completedOneTimeProjects: string[];
+  appliedTruthLayerIds: string[];
   projectCooldowns: Record<string, number>;
   valkar: RivalEmpireState;
   activeEvent: Event | null;
@@ -124,6 +132,7 @@ export interface ReplayManifest {
   manifestVersion: string;
   rulesetVersion: string;
   contentVersion: string;
+  scenarioId?: ScenarioId;
   seed: number;
   finalYear: number;
   finalRngCursor: number;

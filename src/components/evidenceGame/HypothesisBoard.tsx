@@ -149,6 +149,9 @@ export const HypothesisBoard: React.FC<HypothesisBoardProps> = ({ pinnedNodes = 
             const fromNode = nodes.find(n => n.id === link.fromId);
             const toNode = nodes.find(n => n.id === link.toId);
             if (!fromNode || !toNode) return null;
+            if (activeFilter !== 'All' && (fromNode.type !== activeFilter || toNode.type !== activeFilter)) {
+              return null;
+            }
 
             return (
               <g key={idx}>

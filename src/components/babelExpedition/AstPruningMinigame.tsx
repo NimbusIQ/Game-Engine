@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { GitBranch, Scissors, CheckCircle2, RotateCcw, AlertTriangle } from 'lucide-react';
 import { AstPuzzleScenario, AstTreeNode } from './types';
 import { AST_SCENARIOS } from './babelData';
@@ -18,6 +18,12 @@ export const AstPruningMinigame: React.FC<AstPruningMinigameProps> = ({
   const [prunedIds, setPrunedIds] = useState<string[]>([]);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isSolved, setIsSolved] = useState(false);
+
+  useEffect(() => {
+    setPrunedIds([]);
+    setStatusMessage(null);
+    setIsSolved(false);
+  }, [scenario.id]);
 
   // Determine effective pruned nodes (if parent is pruned, descendants are disconnected too)
   const effectivePrunedSet = useMemo(() => {

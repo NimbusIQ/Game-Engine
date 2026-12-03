@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { 
-  Search, ZoomIn, ZoomOut, CheckCircle2, AlertTriangle, 
-  HelpCircle, XCircle, FileText, Building2, Wrench, Newspaper,
-  Camera, Users, Eye, Sparkles
+  ZoomIn, ZoomOut, CheckCircle2, FileText, Building2, Wrench, Newspaper,
+  Camera, Users, Eye, Sparkles, ArrowLeftRight
 } from 'lucide-react';
 import { PRIMARY_ARTIFACT } from './evidenceData';
 import { EvidenceClassification } from './types';
@@ -10,8 +9,17 @@ import { soundFx } from '../../services/audioSynth';
 import { mcpService } from '../../services/mcpHandshakeService';
 import confetti from 'canvas-confetti';
 
-export const ArtifactExaminerTab: React.FC = () => {
-  const [artifact, setArtifact] = useState(PRIMARY_ARTIFACT);
+interface ArtifactExaminerTabProps {
+  appliedTruthLayerIds?: string[];
+  onDeployToSovereignEarth?: (recordId: string) => void;
+}
+
+export const ArtifactExaminerTab: React.FC<ArtifactExaminerTabProps> = ({
+  appliedTruthLayerIds = [],
+  onDeployToSovereignEarth,
+}) => {
+  const isBridged = appliedTruthLayerIds.includes('tl_chicago_1893_fair');
+  const [artifact] = useState(PRIMARY_ARTIFACT);
   const [classification, setClassification] = useState<EvidenceClassification | null>('DOCUMENTED');
   const [activeCategory, setActiveCategory] = useState<string>('Architecture');
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -117,6 +125,21 @@ export const ArtifactExaminerTab: React.FC = () => {
             <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
             Unsupported
           </button>
+
+          {onDeployToSovereignEarth && (
+            <button
+              onClick={() => onDeployToSovereignEarth('tl_chicago_1893_fair')}
+              disabled={isBridged}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all ${
+                isBridged
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                  : 'bg-emerald-500 hover:bg-emerald-400 border-emerald-400 text-black'
+              }`}
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>{isBridged ? 'Bridged in Nexus' : 'Bridge to Nexus'}</span>
+            </button>
+          )}
         </div>
       </div>
 

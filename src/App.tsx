@@ -1,37 +1,43 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { 
-  Play, RotateCcw, Trophy, Target, Zap, Shield as ShieldIcon, 
-  Flame, Cpu, Upload, Download, Settings, Info, Music, Volume2,
-  VolumeX, FolderGit2, Eye, Network, Bot, Sparkles, Award,
-  ChevronRight, Compass, Crosshair
+  Play, RotateCcw, Trophy, Target, Zap,
+  Volume2, VolumeX, Eye, Network, Bot, Sparkles,
+  Upload, Compass, Activity
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
 
 import { 
-  Entity, Player, Enemy, Projectile, PowerUp, Particle, 
-  EnemyType, GameModConfig, HighScoreRecord 
+  Player, Enemy, Projectile, PowerUp, Particle, 
+  GameModConfig, HighScoreRecord 
 } from './types/game';
 import { soundFx } from './services/audioSynth';
 import { geminiGameService } from './services/geminiService';
 import { mcpService } from './services/mcpHandshakeService';
 import { driveStorageService, DEFAULT_PRESET_MODS } from './services/driveStorageService';
+import { stepArcadeFrame } from './game/arcadeStep';
+import { createInitialState } from './game/engine';
+import { WorldState } from './game/types';
+import { createInitialLastHumanState } from './game/lastHuman/engine';
+import { LastHumanState } from './game/lastHuman/types';
+import { GameSimulationId } from './services/gameSimulatorService';
 
 import { McpPanel } from './components/McpPanel';
 import { DriveVaultModal } from './components/DriveVaultModal';
 import { IlluminatiDossierModal } from './components/IlluminatiDossierModal';
 import { AiDirectorPanel } from './components/AiDirectorPanel';
 import { LeaderboardModal } from './components/LeaderboardModal';
+import { NimbusStudioModal } from './components/NimbusStudioModal';
+import { StudioSimulatorModal } from './components/StudioSimulatorModal';
 import { IlluminatiEvidenceGame, EvidenceSubView } from './components/evidenceGame/IlluminatiEvidenceGame';
 import { SovereignEarthGame } from './components/sovereignEarth/SovereignEarthGame';
+import { LastHumanGame } from './components/lastHuman/LastHumanGame';
 import { TeslaEcosystemEngine } from './components/teslaEcosystem/TeslaEcosystemEngine';
 import { BabelExpeditionGame } from './components/babelExpedition/BabelExpeditionGame';
 import { MatchReplayViewer } from './components/matchReplay/MatchReplayViewer';
 
 const CANVAS_WIDTH = 900;
 const CANVAS_HEIGHT = 560;
-const BASE_FRICTION = 0.95;
-const SHOOT_COOLDOWN = 14;
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -53,12 +59,20 @@ export default function App() {
   // Active Mod & Build Config
   const [activeConfig, setActiveConfig] = useState<GameModConfig>(DEFAULT_PRESET_MODS[0]);
   const [engineMode, setEngineMode] = useState<
-    'sovereign_earth' | 'evidence_game' | 'babel_expedition' | 'match_replay' | 'tesla_ecosystem' | 'arcade_flight'
+    'sovereign_earth' | 'last_human' | 'evidence_game' | 'babel_expedition' | 'match_replay' | 'tesla_ecosystem' | 'arcade_flight'
   >('sovereign_earth');
+  // Lifted Sovereign Earth & Last Human states so progress persists across Game Studio tabs
+  const [sovereignWorldState, setSovereignWorldState] = useState<WorldState>(() =>
+    createInitialState(4242, 'standard')
+  );
+  const [lastHumanState, setLastHumanState] = useState<LastHumanState>(() =>
+    createInitialLastHumanState(4242, 'standard', 'archivist')
+  );
   const [evidenceBridgeTarget, setEvidenceBridgeTarget] = useState<{
     subView?: EvidenceSubView;
     recordId?: string;
   }>({});
+  const [queuedTruthLayerRecordId, setQueuedTruthLayerRecordId] = useState<string | null>(null);
 
   // AI & Director Telemetry
   const [activeDirective, setActiveDirective] = useState<{ title: string; directive: string; color: string } | undefined>(undefined);
@@ -77,6 +91,8 @@ export default function App() {
   const [isDriveModalOpen, setIsDriveModalOpen] = useState(false);
   const [isIlluminatiModalOpen, setIsIlluminatiModalOpen] = useState(false);
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
+  const [isNimbusModalOpen, setIsNimbusModalOpen] = useState(false);
+  const [isSimulatorModalOpen, setIsSimulatorModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'director' | 'mcp'>('director');
 
   // Ref-based Game State
@@ -97,7 +113,7 @@ export default function App() {
   const particlesRef = useRef<Particle[]>([]);
   const keysRef = useRef<Record<string, boolean>>({});
   const rafRef = useRef<number>(0);
-  const countersRef = useRef({ spawn: 0, shoot: 0, shake: 0, frameCount: 0 });
+  const countersRef = useRef({ spawn: 0, shoot: 0, shake: 0, frameCount: 0, nextBossScore: 90 });
 
   // Load high scores on mount
   useEffect(() => {
@@ -188,7 +204,7 @@ export default function App() {
     projectilesRef.current = [];
     powerupsRef.current = [];
     particlesRef.current = [];
-    countersRef.current = { spawn: 0, shoot: 0, shake: 0, frameCount: 0 };
+    countersRef.current = { spawn: 0, shoot: 0, shake: 0, frameCount: 0, nextBossScore: 90 };
     setScore(0);
     setWave(1);
     setBossesDefeated(0);
@@ -213,437 +229,8 @@ export default function App() {
     });
   };
 
-  // Main Loop Update
-  const update = useCallback(() => {
-    if (gameState !== 'playing') return;
-
-    countersRef.current.frameCount++;
-    const player = playerRef.current;
-    const diffMultiplier = 
-      difficulty === 'easy' ? 0.75 :
-      difficulty === 'hard' ? 1.4 :
-      difficulty === 'illuminati' ? 1.6 : 1.0;
-
-    const timeDilation = (isChronosActive && player.chronosEnergy > 0) ? 0.45 : 1.0;
-
-    // Manage Chronos Energy
-    if (isChronosActive && player.chronosEnergy > 0) {
-      player.chronosEnergy = Math.max(0, player.chronosEnergy - 0.4);
-      setChronosEnergy(Math.round(player.chronosEnergy));
-      if (countersRef.current.frameCount % 120 === 0) {
-        soundFx.playChronosWarp();
-      }
-    } else {
-      if (player.chronosEnergy < 100) {
-        player.chronosEnergy = Math.min(100, player.chronosEnergy + 0.15);
-        setChronosEnergy(Math.round(player.chronosEnergy));
-      }
-    }
-
-    // 1. Player Movement
-    const speed = (activeConfig.playerSpeed || 0.65) * 1.1;
-    if (keysRef.current['ArrowUp'] || keysRef.current['w']) player.velocity.y -= speed;
-    if (keysRef.current['ArrowDown'] || keysRef.current['s']) player.velocity.y += speed;
-    if (keysRef.current['ArrowLeft'] || keysRef.current['a']) player.velocity.x -= speed;
-    if (keysRef.current['ArrowRight'] || keysRef.current['d']) player.velocity.x += speed;
-
-    player.velocity.x *= BASE_FRICTION;
-    player.velocity.y *= BASE_FRICTION;
-    player.x += player.velocity.x;
-    player.y += player.velocity.y;
-
-    // Clamp player to bounds
-    player.x = Math.max(player.radius, Math.min(CANVAS_WIDTH - player.radius, player.x));
-    player.y = Math.max(player.radius, Math.min(CANVAS_HEIGHT - player.radius, player.y));
-
-    // Powerup Timers
-    if (player.powerups.shield > 0) player.powerups.shield--;
-    if (player.powerups.rapid > 0) player.powerups.rapid--;
-    if (player.powerups.chronos > 0) player.powerups.chronos--;
-
-    // 2. Player Shooting
-    const effectiveCooldown = player.powerups.rapid > 0 ? SHOOT_COOLDOWN / 3 : SHOOT_COOLDOWN;
-    if (keysRef.current[' '] || keysRef.current['f']) {
-      if (countersRef.current.shoot <= 0) {
-        const bulletSpeed = activeConfig.bulletSpeed || 10;
-        
-        // Rapid fire twin shot or single shot
-        if (player.powerups.rapid > 0) {
-          projectilesRef.current.push(
-            { x: player.x - 7, y: player.y - 10, radius: 3.5, color: '#38BDF8', vx: -0.5, vy: -bulletSpeed, fromPlayer: true, damage: 1 },
-            { x: player.x + 7, y: player.y - 10, radius: 3.5, color: '#38BDF8', vx: 0.5, vy: -bulletSpeed, fromPlayer: true, damage: 1 }
-          );
-          player.accuracyStats.shotsFired += 2;
-        } else {
-          projectilesRef.current.push({
-            x: player.x,
-            y: player.y - 12,
-            radius: 4,
-            color: activeConfig.palette.accent || '#FACC15',
-            vx: 0,
-            vy: -bulletSpeed,
-            fromPlayer: true,
-            damage: 1,
-          });
-          player.accuracyStats.shotsFired++;
-        }
-
-        countersRef.current.shoot = effectiveCooldown;
-        soundFx.playLaser(player.powerups.rapid > 0 ? 880 : 720);
-      }
-    }
-    if (countersRef.current.shoot > 0) countersRef.current.shoot--;
-
-    // 3. Enemy Spawning & Variance Logic
-    countersRef.current.spawn++;
-    const baseSpawnRate = Math.max(20, (activeConfig.enemySpawnRate || 45) / diffMultiplier - Math.floor(score / 40));
-    
-    // Check if boss should spawn (every 90 points if no active boss)
-    const hasBoss = enemiesRef.current.some(e => e.type === 'boss_overlord');
-    if (score > 0 && score % 90 < 10 && !hasBoss && countersRef.current.frameCount % 300 === 0) {
-      const bossHp = 35 + wave * 10;
-      enemiesRef.current.push({
-        type: 'boss_overlord',
-        x: CANVAS_WIDTH / 2,
-        y: -50,
-        radius: 36,
-        color: '#A855F7',
-        vx: 1.2,
-        vy: 0.8,
-        hp: bossHp,
-        maxHp: bossHp,
-        shootCooldown: 40,
-        phase: 1,
-      });
-      setActiveBossHp({ current: bossHp, max: bossHp });
-      soundFx.playBossAlarm();
-      countersRef.current.shake = 12;
-    } else if (countersRef.current.spawn > baseSpawnRate) {
-      // Pick random enemy archetype from activeConfig or all archetypes
-      const allowedArchetypes = activeConfig.enemyArchetypes?.length
-        ? activeConfig.enemyArchetypes
-        : (['scout', 'tank', 'illuminati_eye', 'nimbus_aerovane'] as EnemyType[]);
-
-      let chosenType: EnemyType = allowedArchetypes[Math.floor(Math.random() * allowedArchetypes.length)];
-      if (isIlluminatiMode && Math.random() < 0.4) {
-        chosenType = 'illuminati_eye';
-      }
-
-      const x = 40 + Math.random() * (CANVAS_WIDTH - 80);
-
-      if (chosenType === 'scout') {
-        enemiesRef.current.push({
-          type: 'scout',
-          x,
-          y: -15,
-          radius: 12,
-          color: '#00E5FF',
-          vx: (Math.random() - 0.5) * 4,
-          vy: (2.5 + Math.random() * 2) * diffMultiplier,
-          hp: 1,
-          maxHp: 1,
-        });
-      } else if (chosenType === 'tank') {
-        enemiesRef.current.push({
-          type: 'tank',
-          x,
-          y: -25,
-          radius: 22,
-          color: '#EF4444',
-          vx: (Math.random() - 0.5) * 1.5,
-          vy: (0.8 + Math.random() * 1.2) * diffMultiplier,
-          hp: 4,
-          maxHp: 4,
-        });
-      } else if (chosenType === 'illuminati_eye') {
-        enemiesRef.current.push({
-          type: 'illuminati_eye',
-          x,
-          y: -20,
-          radius: 18,
-          color: '#FACC15',
-          vx: (Math.random() - 0.5) * 2,
-          vy: (1.2 + Math.random() * 1.5) * diffMultiplier,
-          hp: 3,
-          maxHp: 3,
-          shootCooldown: 70,
-          angle: 0,
-        });
-      } else if (chosenType === 'nimbus_aerovane') {
-        enemiesRef.current.push({
-          type: 'nimbus_aerovane',
-          x,
-          y: -15,
-          radius: 15,
-          color: '#38BDF8',
-          vx: (Math.random() > 0.5 ? 2.5 : -2.5),
-          vy: 2.2 * diffMultiplier,
-          hp: 2,
-          maxHp: 2,
-          angle: 0,
-        });
-      }
-
-      countersRef.current.spawn = 0;
-    }
-
-    // Powerup Spawns
-    if (Math.random() < 0.007) {
-      const types: PowerUp['type'][] = ['shield', 'rapid', 'chronos', 'nimbus_overdrive'];
-      if (isIlluminatiMode) types.push('illuminati_relic');
-      const type = types[Math.floor(Math.random() * types.length)];
-      
-      const colors = {
-        shield: '#3B82F6',
-        rapid: '#10B981',
-        chronos: '#A855F7',
-        nimbus_overdrive: '#0284C7',
-        illuminati_relic: '#FACC15',
-      };
-
-      powerupsRef.current.push({
-        x: 30 + Math.random() * (CANVAS_WIDTH - 60),
-        y: -15,
-        radius: 11,
-        color: colors[type],
-        type,
-        vx: (Math.random() - 0.5) * 1.5,
-        vy: 1.8,
-      });
-    }
-
-    // 4. Update Projectiles
-    projectilesRef.current.forEach((p) => {
-      const mult = p.fromPlayer ? 1.0 : timeDilation;
-      p.x += p.vx * mult;
-      p.y += p.vy * mult;
-
-      // Enemy projectile hitting player
-      if (!p.fromPlayer) {
-        const dist = Math.hypot(p.x - player.x, p.y - player.y);
-        if (dist < p.radius + player.radius) {
-          if (player.powerups.shield > 0) {
-            // Neural Shield Counter-Deflection (October 2026 dynamic)
-            player.powerups.shield = Math.max(0, player.powerups.shield - 120);
-            p.fromPlayer = true;
-            p.vy = -Math.abs(p.vy) * 1.2;
-            p.color = '#38BDF8';
-            soundFx.playShieldDeflect();
-            createExplosion(p.x, p.y, '#38BDF8', 8);
-          } else {
-            handleGameOver();
-          }
-        }
-      }
-    });
-
-    // Clean out of bounds projectiles
-    projectilesRef.current = projectilesRef.current.filter(
-      p => p.y > -20 && p.y < CANVAS_HEIGHT + 20 && p.x > -20 && p.x < CANVAS_WIDTH + 20
-    );
-
-    // 5. Update Enemies
-    enemiesRef.current.forEach((enemy, ei) => {
-      // Enemy specific behavioral logic
-      if (enemy.type === 'boss_overlord') {
-        enemy.x += enemy.vx * timeDilation;
-        if (enemy.y < 90) enemy.y += enemy.vy * timeDilation;
-        if (enemy.x < 100 || enemy.x > CANVAS_WIDTH - 100) enemy.vx *= -1;
-
-        // Boss shooting
-        if (enemy.shootCooldown !== undefined) {
-          enemy.shootCooldown--;
-          if (enemy.shootCooldown <= 0) {
-            // Cluster spread shot
-            for (let angle = -0.5; angle <= 0.5; angle += 0.25) {
-              projectilesRef.current.push({
-                x: enemy.x,
-                y: enemy.y + enemy.radius,
-                radius: 5,
-                color: '#EC4899',
-                vx: Math.sin(angle) * 4,
-                vy: Math.cos(angle) * 4,
-                fromPlayer: false,
-                damage: 1,
-              });
-            }
-            enemy.shootCooldown = 65;
-            soundFx.playLaser(340);
-          }
-        }
-        setActiveBossHp({ current: enemy.hp, max: enemy.maxHp });
-      } else if (enemy.type === 'nimbus_aerovane') {
-        // High-aerodynamic wave sine motion
-        enemy.angle = (enemy.angle || 0) + 0.05 * timeDilation;
-        enemy.x += Math.sin(enemy.angle) * 3 * timeDilation;
-        enemy.y += enemy.vy * timeDilation;
-      } else if (enemy.type === 'illuminati_eye') {
-        // Sacred geometry tracking
-        enemy.angle = (enemy.angle || 0) + 0.04 * timeDilation;
-        enemy.x += enemy.vx * timeDilation;
-        enemy.y += enemy.vy * timeDilation;
-        if (enemy.x < 30 || enemy.x > CANVAS_WIDTH - 30) enemy.vx *= -1;
-
-        if (enemy.shootCooldown !== undefined) {
-          enemy.shootCooldown--;
-          if (enemy.shootCooldown <= 0) {
-            // Homing shot towards player
-            const dx = player.x - enemy.x;
-            const dy = player.y - enemy.y;
-            const dist = Math.hypot(dx, dy) || 1;
-            projectilesRef.current.push({
-              x: enemy.x,
-              y: enemy.y + 10,
-              radius: 4.5,
-              color: '#FACC15',
-              vx: (dx / dist) * 3.5,
-              vy: (dy / dist) * 3.5,
-              fromPlayer: false,
-              damage: 1,
-              isIlluminatiBeam: true,
-            });
-            enemy.shootCooldown = 90;
-            soundFx.playLaser(500);
-          }
-        }
-      } else {
-        // Standard scout / tank
-        enemy.x += enemy.vx * timeDilation;
-        enemy.y += enemy.vy * timeDilation;
-        if (enemy.x < 20 || enemy.x > CANVAS_WIDTH - 20) enemy.vx *= -1;
-      }
-
-      // Check Projectile hits against this enemy
-      projectilesRef.current.forEach((p, pi) => {
-        if (!p.fromPlayer) return;
-        const dist = Math.hypot(p.x - enemy.x, p.y - enemy.y);
-        if (dist < p.radius + enemy.radius) {
-          enemy.hp -= p.damage;
-          player.accuracyStats.hits++;
-          projectilesRef.current.splice(pi, 1);
-          createExplosion(p.x, p.y, enemy.color, 4);
-          soundFx.playLaser(220);
-
-          if (enemy.hp <= 0) {
-            handleEnemyDefeated(enemy, ei);
-          }
-        }
-      });
-
-      // Player Collision with Enemy
-      const distToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
-      if (distToPlayer < player.radius + enemy.radius) {
-        if (player.powerups.shield > 0) {
-          player.powerups.shield = 0;
-          createExplosion(player.x, player.y, '#3B82F6', 20);
-          soundFx.playShieldDeflect();
-          countersRef.current.shake = 10;
-          if (enemy.type !== 'boss_overlord') {
-            enemiesRef.current.splice(ei, 1);
-          }
-        } else {
-          handleGameOver();
-        }
-      }
-    });
-
-    // Remove offscreen enemies
-    enemiesRef.current = enemiesRef.current.filter(e => e.y < CANVAS_HEIGHT + 60);
-
-    // 6. Update Powerups
-    powerupsRef.current.forEach((pw, pi) => {
-      pw.x += pw.vx * timeDilation;
-      pw.y += pw.vy * timeDilation;
-
-      const dist = Math.hypot(player.x - pw.x, player.y - pw.y);
-      if (dist < player.radius + pw.radius) {
-        if (pw.type === 'shield') {
-          player.powerups.shield = 550;
-        } else if (pw.type === 'rapid') {
-          player.powerups.rapid = 450;
-        } else if (pw.type === 'chronos') {
-          player.chronosEnergy = 100;
-          player.powerups.chronos = 300;
-        } else if (pw.type === 'nimbus_overdrive') {
-          player.powerups.rapid = 300;
-          player.powerups.shield = 300;
-          mcpService.addPoints(25, 'Nimbus Overdrive Shingle Battery Collected');
-        } else if (pw.type === 'illuminati_relic') {
-          setScore(s => s + 33);
-          soundFx.playIlluminatiRelic();
-          mcpService.addPoints(33, 'Sacred 33rd Degree Illuminati Relic Decoded');
-        }
-
-        powerupsRef.current.splice(pi, 1);
-        soundFx.playPowerup();
-        createExplosion(pw.x, pw.y, pw.color, 15);
-      }
-    });
-
-    // 7. Update Particles
-    particlesRef.current.forEach(p => {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.life -= 0.025;
-      p.opacity = p.life;
-    });
-    particlesRef.current = particlesRef.current.filter(p => p.life > 0);
-
-    // Active powerups HUD tags
-    const activeTags: string[] = [];
-    if (player.powerups.shield > 0) activeTags.push('Shield Matrix');
-    if (player.powerups.rapid > 0) activeTags.push('Rapid Cannons');
-    if (isChronosActive) activeTags.push('Chronos Dilation (50%)');
-    setActivePowerups(activeTags);
-
-    if (countersRef.current.shake > 0) countersRef.current.shake--;
-  }, [gameState, score, difficulty, wave, activeConfig, isChronosActive, isIlluminatiMode]);
-
-  // Handle enemy defeat
-  const handleEnemyDefeated = (enemy: Enemy, index: number) => {
-    enemiesRef.current.splice(index, 1);
-    createExplosion(enemy.x, enemy.y, enemy.color, enemy.type === 'boss_overlord' ? 45 : 16);
-    countersRef.current.shake = enemy.type === 'boss_overlord' ? 15 : 6;
-    soundFx.playExplosion(enemy.type === 'boss_overlord');
-
-    const pointsBase = 
-      enemy.type === 'boss_overlord' ? 100 :
-      enemy.type === 'illuminati_eye' ? 25 :
-      enemy.type === 'tank' ? 15 :
-      enemy.type === 'nimbus_aerovane' ? 20 : 10;
-
-    const multiplier = isIlluminatiMode ? 3.33 : 1.0;
-    const pointsEarned = Math.round(pointsBase * multiplier);
-    setScore(s => s + pointsEarned);
-
-    // Award Nimbus Points via MCP
-    if (enemy.type === 'boss_overlord') {
-      setBossesDefeated(b => b + 1);
-      setActiveBossHp(null);
-      mcpService.addPoints(50, 'Overlord Boss Neutralized (MCP Confirmed)');
-      confetti({
-        particleCount: 70,
-        spread: 80,
-        origin: { y: 0.5 },
-      });
-      setWave(w => w + 1);
-    } else if (enemy.type === 'nimbus_aerovane') {
-      mcpService.addPoints(10, 'Nimbus Aerodynamic Shingle Intercepted');
-    } else {
-      mcpService.addPoints(2, 'Atmospheric Debris Cleared');
-    }
-
-    // Tank death fragmentation (splits into 2 micro fragments)
-    if (enemy.type === 'tank') {
-      projectilesRef.current.push(
-        { x: enemy.x - 8, y: enemy.y, radius: 3, color: '#F87171', vx: -2, vy: 1, fromPlayer: false, damage: 1 },
-        { x: enemy.x + 8, y: enemy.y, radius: 3, color: '#F87171', vx: 2, vy: 1, fromPlayer: false, damage: 1 }
-      );
-    }
-  };
-
   // Game Over
-  const handleGameOver = () => {
+  const handleGameOver = useCallback(() => {
     setGameState('gameover');
     soundFx.playExplosion(true);
     createExplosion(playerRef.current.x, playerRef.current.y, playerRef.current.color, 35);
@@ -655,18 +242,17 @@ export default function App() {
     const accuracy = shots > 0 ? Math.round((hits / shots) * 100) : 0;
     const currentPoints = mcpService.getState().nimbusPoints;
 
-    const runData = {
+    setLastRunStats({
       score,
       difficulty,
       bossesDefeated,
       accuracy,
       nimbusPoints: currentPoints,
-    };
-    setLastRunStats(runData);
+    });
 
     // Persist to Leaderboard
     if (score > 0) {
-      const record = driveStorageService.addScore({
+      driveStorageService.addScore({
         playerName: 'Pilot_' + Math.random().toString(36).substring(2, 6).toUpperCase(),
         score,
         difficulty,
@@ -678,7 +264,113 @@ export default function App() {
       setLeaderboard(driveStorageService.getHighScores());
       if (score > highScore) setHighScore(score);
     }
-  };
+  }, [score, difficulty, bossesDefeated, wave, highScore]);
+
+  // Main Loop Update powered by pure stepArcadeFrame kernel
+  const update = useCallback(() => {
+    if (gameState !== 'playing') return;
+
+    const player = playerRef.current;
+    const prevChronos = Math.round(player.chronosEnergy);
+
+    const out = stepArcadeFrame({
+      player,
+      enemies: enemiesRef.current,
+      projectiles: projectilesRef.current,
+      powerups: powerupsRef.current,
+      particles: particlesRef.current,
+      keys: keysRef.current,
+      counters: countersRef.current,
+      score,
+      wave,
+      nextBossScore: countersRef.current.nextBossScore,
+      difficulty,
+      isChronosActive,
+      isIlluminatiMode,
+      activeConfig,
+      canvasWidth: CANVAS_WIDTH,
+      canvasHeight: CANVAS_HEIGHT,
+    });
+
+    enemiesRef.current = out.enemies;
+    projectilesRef.current = out.projectiles;
+    powerupsRef.current = out.powerups;
+    particlesRef.current = out.particles;
+    countersRef.current.nextBossScore = out.nextBossScore;
+
+    const roundedChronos = Math.round(player.chronosEnergy);
+    if (roundedChronos !== prevChronos) {
+      setChronosEnergy(roundedChronos);
+    }
+    if (isChronosActive && player.chronosEnergy > 0 && countersRef.current.frameCount % 120 === 0) {
+      soundFx.playChronosWarp();
+    }
+
+    if (out.playerFired) {
+      soundFx.playLaser(player.powerups.rapid > 0 ? 880 : 720);
+    }
+    if (out.bossSpawnedHp) {
+      setActiveBossHp(out.bossSpawnedHp);
+      soundFx.playBossAlarm();
+    } else if (out.bossActiveHp) {
+      setActiveBossHp(out.bossActiveHp);
+    }
+    if (out.shieldDeflected) {
+      soundFx.playShieldDeflect();
+      createExplosion(player.x, player.y, '#38BDF8', 12);
+    }
+    if (out.enemyHitCount > 0) {
+      soundFx.playLaser(220);
+    }
+
+    for (const enemy of out.defeatedEnemies) {
+      createExplosion(enemy.x, enemy.y, enemy.color, enemy.type === 'boss_overlord' ? 45 : 16);
+      countersRef.current.shake = Math.max(
+        countersRef.current.shake,
+        enemy.type === 'boss_overlord' ? 15 : 6
+      );
+      soundFx.playExplosion(enemy.type === 'boss_overlord');
+
+      if (enemy.type === 'boss_overlord') {
+        setActiveBossHp(null);
+        mcpService.addPoints(50, 'Overlord Boss Neutralized (MCP Confirmed)');
+        confetti({
+          particleCount: 70,
+          spread: 80,
+          origin: { y: 0.5 },
+        });
+      } else if (enemy.type === 'nimbus_aerovane') {
+        mcpService.addPoints(10, 'Nimbus Aerovane Intercepted');
+      } else {
+        mcpService.addPoints(2, 'Atmospheric Debris Cleared');
+      }
+    }
+
+    for (const pw of out.collectedPowerups) {
+      if (pw.type === 'nimbus_overdrive') {
+        mcpService.addPoints(25, 'Nimbus Overdrive Core Collected');
+      } else if (pw.type === 'illuminati_relic') {
+        soundFx.playIlluminatiRelic();
+        mcpService.addPoints(33, 'Sacred 33rd Degree Illuminati Relic Decoded');
+      }
+      soundFx.playPowerup();
+      createExplosion(pw.x, pw.y, pw.color, 15);
+    }
+
+    if (out.scoreDelta > 0) setScore((s) => s + out.scoreDelta);
+    if (out.waveDelta > 0) setWave((w) => w + out.waveDelta);
+    if (out.bossesDefeatedDelta > 0) setBossesDefeated((b) => b + out.bossesDefeatedDelta);
+
+    const activeTags: string[] = [];
+    if (player.powerups.shield > 0) activeTags.push('Shield Matrix');
+    if (player.powerups.rapid > 0) activeTags.push('Rapid Cannons');
+    if (isChronosActive) activeTags.push('Chronos Dilation (50%)');
+    setActivePowerups(activeTags);
+
+    if (out.gameOver) {
+      handleGameOver();
+    }
+  }, [gameState, score, difficulty, wave, activeConfig, isChronosActive, isIlluminatiMode, handleGameOver]);
 
   // Canvas Draw
   const draw = useCallback((ctx: CanvasRenderingContext2D) => {
@@ -912,6 +604,7 @@ export default function App() {
         <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-300">
           {[
             { id: 'sovereign_earth' as const, label: 'Sovereign Earth' },
+            { id: 'last_human' as const, label: 'The Last Human' },
             { id: 'evidence_game' as const, label: 'Evidence Archives' },
             { id: 'babel_expedition' as const, label: 'Babel Expedition' },
             { id: 'match_replay' as const, label: 'Match Replay' },
@@ -935,7 +628,20 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => setIsSimulatorModalOpen(true)}
+            className="px-3.5 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 text-xs font-bold whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5"
+          >
+            <Activity className="w-3.5 h-3.5" />
+            <span>Simulate</span>
+          </button>
+          <button
+            onClick={() => setIsNimbusModalOpen(true)}
+            className="px-3.5 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
+          >
+            NIMBUS iQ AI
+          </button>
           <button
             onClick={() => setIsDriveModalOpen(true)}
             className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
@@ -949,6 +655,7 @@ export default function App() {
       <div className="max-w-7xl mx-auto mb-6 flex lg:hidden items-center gap-2 overflow-x-auto pb-1">
         {[
           { id: 'sovereign_earth' as const, label: 'Sovereign Earth' },
+          { id: 'last_human' as const, label: 'The Last Human' },
           { id: 'evidence_game' as const, label: 'Evidence Archives' },
           { id: 'babel_expedition' as const, label: 'Babel Expedition' },
           { id: 'match_replay' as const, label: 'Match Replay' },
@@ -973,10 +680,23 @@ export default function App() {
       {engineMode === 'sovereign_earth' && (
         <div className="max-w-7xl mx-auto">
           <SovereignEarthGame
+            worldState={sovereignWorldState}
+            onWorldStateChange={setSovereignWorldState}
+            queuedTruthLayerRecordId={queuedTruthLayerRecordId}
+            onClearQueuedTruthLayerRecord={() => setQueuedTruthLayerRecordId(null)}
             onOpenTruthLayerArchives={(recordId) => {
               setEvidenceBridgeTarget({ subView: 'archives', recordId });
               setEngineMode('evidence_game');
             }}
+          />
+        </div>
+      )}
+
+      {engineMode === 'last_human' && (
+        <div className="max-w-7xl mx-auto">
+          <LastHumanGame
+            gameState={lastHumanState}
+            onGameStateChange={setLastHumanState}
           />
         </div>
       )}
@@ -986,6 +706,12 @@ export default function App() {
           <IlluminatiEvidenceGame
             initialSubView={evidenceBridgeTarget.subView}
             initialArchiveRecordId={evidenceBridgeTarget.recordId}
+            appliedTruthLayerIds={sovereignWorldState.appliedTruthLayerIds}
+            onOpenNimbusEditor={() => setIsNimbusModalOpen(true)}
+            onDeployToSovereignEarth={(recordId) => {
+              setQueuedTruthLayerRecordId(recordId);
+              setEngineMode('sovereign_earth');
+            }}
           />
         </div>
       )}
@@ -1260,7 +986,7 @@ export default function App() {
           </div>
         </main>
 
-        {/* Right Sidebar: AI Director & Manus.iam MCP Handshake Panels */}
+        {/* Right Sidebar: AI Director & NIMBUS iQ AI MCP Handshake Panels */}
         <aside className="lg:col-span-4 space-y-6">
           {/* Subsystem Tab Navigation */}
           <div className="p-1 bg-slate-900/80 border border-white/10 rounded-2xl flex gap-1">
@@ -1297,7 +1023,7 @@ export default function App() {
               lastRunStats={lastRunStats}
             />
           ) : (
-            <McpPanel />
+            <McpPanel onOpenNimbusEditor={() => setIsNimbusModalOpen(true)} />
           )}
 
           {/* Persistent Stats Widget */}
@@ -1357,6 +1083,17 @@ export default function App() {
         onClose={() => setIsLeaderboardOpen(false)}
         scores={leaderboard}
         onRefreshScores={() => setLeaderboard(driveStorageService.getHighScores())}
+      />
+
+      <NimbusStudioModal
+        isOpen={isNimbusModalOpen}
+        onClose={() => setIsNimbusModalOpen(false)}
+      />
+
+      <StudioSimulatorModal
+        isOpen={isSimulatorModalOpen}
+        initialGameId={engineMode as GameSimulationId}
+        onClose={() => setIsSimulatorModalOpen(false)}
       />
     </div>
   );

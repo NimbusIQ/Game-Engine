@@ -1,4 +1,4 @@
-import { GameModConfig } from '../types/game';
+import { GameModConfig, NimbusAiDraft, NimbusSiteProfile } from '../types/game';
 import { AgentDecision, WorldState } from '../game/types';
 
 export interface TacticalDebrief {
@@ -47,6 +47,18 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
   return payload as T;
 }
 
+export interface TrustLayerTriageResult {
+  claim: string;
+  proposedSource: string;
+  aiTriageStatus: 'contested' | 'unknown' | 'fictionalized';
+  bridgePermitted: false;
+  epistemicSummary: string;
+  requiredPrimaryEvidence: string[];
+  contradictionChecks: string[];
+  model: string;
+  notice: string;
+}
+
 class GeminiGameService {
   public async checkHealth(): Promise<HealthDiagnostics> {
     const response = await fetch('/api/health');
@@ -59,6 +71,17 @@ class GeminiGameService {
 
   public async getSovereignAdvice(worldState: WorldState): Promise<AgentDecision> {
     return postJson<AgentDecision>('/api/advice', { worldState });
+  }
+
+  public async interpretSovereignIntent(worldState: WorldState, intent: string): Promise<AgentDecision> {
+    return postJson<AgentDecision>('/api/advisor/interpret', { worldState, intent });
+  }
+
+  public async triageTrustLayerClaim(
+    claim: string,
+    proposedSource: string
+  ): Promise<TrustLayerTriageResult> {
+    return postJson<TrustLayerTriageResult>('/api/trust-layer/triage', { claim, proposedSource });
   }
 
   public async getDynamicEvent(score: number, wave: number): Promise<DynamicDirectorEvent> {
@@ -102,6 +125,14 @@ class GeminiGameService {
     items: string[];
   }): Promise<EvidenceAiAnalysis> {
     return postJson<EvidenceAiAnalysis>('/api/gemini/analyze-evidence', payload);
+  }
+
+  public async draftNimbusProfile(payload: {
+    profile: NimbusSiteProfile;
+    selectedRecords: Array<{ id: string; title: string; provenance: string; eraLabel: string }>;
+    focusGoal: string;
+  }): Promise<NimbusAiDraft> {
+    return postJson<NimbusAiDraft>('/api/gemini/nimbus-draft', payload);
   }
 }
 

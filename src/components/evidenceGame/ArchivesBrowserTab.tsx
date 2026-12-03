@@ -11,19 +11,25 @@ import {
   Palette,
   ShieldCheck,
   PlusCircle,
+  Sparkles,
+  ArrowLeftRight,
 } from 'lucide-react';
 import {
   ARCHIVE_CATEGORIES,
   TRUTHLAYER_RECORDS,
+  isTruthLayerBridgeEligible,
   verifyTruthLayerIntegrity,
 } from '../../truthLayer/registry';
 import { ArchiveCategory, TruthLayerVerificationResult } from '../../truthLayer/types';
 import { HypothesisNode } from './types';
 import { soundFx } from '../../services/audioSynth';
+import { EvidenceAiAnalysis, geminiGameService } from '../../services/geminiService';
 
 interface ArchivesBrowserTabProps {
   initialRecordId?: string;
+  appliedTruthLayerIds?: string[];
   onPinToBoard?: (node: HypothesisNode) => void;
+  onDeployToSovereignEarth?: (recordId: string) => void;
 }
 
 const CATEGORY_ICONS: Record<ArchiveCategory, React.ReactNode> = {
@@ -39,7 +45,9 @@ const CATEGORY_ICONS: Record<ArchiveCategory, React.ReactNode> = {
 
 export const ArchivesBrowserTab: React.FC<ArchivesBrowserTabProps> = ({
   initialRecordId,
+  appliedTruthLayerIds = [],
   onPinToBoard,
+  onDeployToSovereignEarth,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ArchiveCategory | 'ALL'>('ALL');
@@ -48,12 +56,20 @@ export const ArchivesBrowserTab: React.FC<ArchivesBrowserTabProps> = ({
   );
   const [integrityMap, setIntegrityMap] = useState<Record<string, TruthLayerVerificationResult>>({});
   const [pinnedIds, setPinnedIds] = useState<Record<string, boolean>>({});
+  const [aiAnalysis, setAiAnalysis] = useState<EvidenceAiAnalysis | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialRecordId) {
       setSelectedRecordId(initialRecordId);
     }
   }, [initialRecordId]);
+
+  useEffect(() => {
+    setAiAnalysis(null);
+    setAiError(null);
+  }, [selectedRecordId]);
 
   useEffect(() => {
     verifyTruthLayerIntegrity().then((list) => {
@@ -97,6 +113,25 @@ export const ArchivesBrowserTab: React.FC<ArchivesBrowserTabProps> = ({
     });
     setPinnedIds((prev) => ({ ...prev, [activeRecord.id]: true }));
     soundFx.playPowerup();
+  };
+
+  const handleCrossExamine = async () => {
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const res = await geminiGameService.analyzeEvidence({
+        contextType: 'evidence_verdict',
+        subject: activeRecord.title,
+        summary: `${activeRecord.summary} (Provenance: ${activeRecord.provenance}, Archive: ${activeRecord.archiveReference})`,
+        items: activeRecord.claims.map((c) => `[${c.status}] ${c.statement}`),
+      });
+      setAiAnalysis(res);
+      soundFx.playPowerup();
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'AI cross-examination unavailable.');
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   return (
@@ -305,17 +340,78 @@ export const ArchivesBrowserTab: React.FC<ArchivesBrowserTabProps> = ({
             ))}
           </div>
 
-          {activeRecord.sovereignBridge && (
-            <div className="p-4 rounded-xl bg-indigo-950/30 border border-indigo-500/35 space-y-1">
-              <div className="text-xs font-mono text-indigo-300 font-semibold">
-                Sovereign Earth // Nexus Bridge Compilation
+          {activeRecord.sovereignBridge && isTruthLayerBridgeEligible(activeRecord) ? (
+            <div className="p-4 rounded-xl bg-emerald-950/25 border border-emerald-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="text-xs font-mono text-emerald-300 font-semibold">
+                  Trust Layer Bridge · Approved for Sovereign Earth
+                </div>
+                <div className="text-xs text-slate-200 font-semibold">
+                  {activeRecord.sovereignBridge.eventTitle}
+                </div>
+                <p className="text-xs text-slate-400">{activeRecord.sovereignBridge.eventSummary}</p>
               </div>
-              <div className="text-xs text-slate-200 font-semibold">
-                {activeRecord.sovereignBridge.eventTitle}
-              </div>
-              <p className="text-xs text-slate-400">{activeRecord.sovereignBridge.eventSummary}</p>
+              {onDeployToSovereignEarth && (
+                <button
+                  onClick={() => onDeployToSovereignEarth(activeRecord.id)}
+                  disabled={appliedTruthLayerIds.includes(activeRecord.id)}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                    appliedTruthLayerIds.includes(activeRecord.id)
+                      ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-200'
+                      : 'bg-emerald-500 hover:bg-emerald-400 text-black'
+                  }`}
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                  <span>
+                    {appliedTruthLayerIds.includes(activeRecord.id)
+                      ? 'Active in Sovereign Earth'
+                      : 'Deploy to Sovereign Earth'}
+                  </span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400">
+              Trust Layer Gate Status:{' '}
+              <span className="font-mono text-amber-300">{activeRecord.provenance}</span> —{' '}
+              {activeRecord.provenance === 'fictionalized' || activeRecord.provenance === 'unknown'
+                ? 'Blocked from modifying Sovereign Earth simulation state.'
+                : 'Archival reference only.'}
             </div>
           )}
+
+          {/* Gemini 4 AI Forensic Cross-Examiner (Strictly Non-Evidence Commentary) */}
+          <div className="p-4 rounded-xl bg-indigo-950/25 border border-indigo-500/35 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-mono text-indigo-300 font-semibold flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4" />
+                <span>Gemini 4 Forensic Cross-Examiner</span>
+              </div>
+              <button
+                onClick={handleCrossExamine}
+                disabled={aiLoading}
+                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold whitespace-nowrap"
+              >
+                {aiLoading ? 'Examining...' : 'Analyze Record Provenance'}
+              </button>
+            </div>
+            {aiError && <p className="text-xs text-amber-300">{aiError}</p>}
+            {aiAnalysis && (
+              <div className="space-y-1.5 text-xs border-t border-indigo-500/20 pt-2.5">
+                <div className="flex justify-between font-mono text-[11px] text-indigo-300">
+                  <span>Suggested Framing: {aiAnalysis.verdictCategory}</span>
+                  <span>Confidence: {aiAnalysis.confidenceScore}%</span>
+                </div>
+                <p className="text-slate-200 leading-relaxed">{aiAnalysis.analysis}</p>
+                <p className="text-amber-300/90 text-[11px]">
+                  Next Investigative Question: {aiAnalysis.nextQuestion}
+                </p>
+                <div className="text-[10px] font-mono text-slate-400">
+                  Note: AI analysis is commentary only and never alters immutable TruthLayer provenance.
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

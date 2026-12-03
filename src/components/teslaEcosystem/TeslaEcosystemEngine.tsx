@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
-  Zap, Sun, Wind, Droplets, Shield, Bell, Heart, 
-  Cpu, Activity, RefreshCw, Radio, Sparkles, CheckCircle2,
-  Sliders, Layers, Volume2, ShieldCheck, Flame, Leaf, Database, Play
+  Zap, Sun, Droplets, Shield, Bell, Heart, 
+  Cpu, Activity, RefreshCw, Radio, Sparkles,
+  Layers, Volume2, ShieldCheck, Leaf
 } from 'lucide-react';
 import { HerbalMatrixModal } from './HerbalMatrixModal';
 import { soundFx } from '../../services/audioSynth';
 import { mcpService } from '../../services/mcpHandshakeService';
-import confetti from 'canvas-confetti';
+
+type GridProfile = 'balanced' | 'peak_solar' | 'emp_storm';
 
 export const TeslaEcosystemEngine: React.FC = () => {
   // Live Simulated Metrics
@@ -16,20 +17,41 @@ export const TeslaEcosystemEngine: React.FC = () => {
   const [waterHarvested, setWaterHarvested] = useState(380); // Liters/day
   const [schumannResonance, setSchumannResonance] = useState(7.83); // Hz
   const [empShieldActive, setEmpShieldActive] = useState(true);
+  const [gridProfile, setGridProfile] = useState<GridProfile>('balanced');
   const [isSoundHealingPlaying, setIsSoundHealingPlaying] = useState(false);
   const [activeFrequency, setActiveFrequency] = useState<'432' | '528'>('432');
   const [isHerbalModalOpen, setIsHerbalModalOpen] = useState(false);
   const [activeSubsystemTab, setActiveSubsystemTab] = useState<'energy' | 'water' | 'ai' | 'security'>('energy');
 
-  // Real-time subtle fluctuation
+  const soundTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
-    const timer = setInterval(() => {
-      setSolarGeneration(prev => +(prev + (Math.random() - 0.48) * 0.2).toFixed(1));
-      setWaterHarvested(prev => prev + Math.floor(Math.random() * 2));
-      setBatteryStorage(prev => Math.min(100, Math.max(90, +(prev + (Math.random() - 0.5) * 0.1).toFixed(1))));
-    }, 3000);
-    return () => clearInterval(timer);
+    return () => {
+      if (soundTimerRef.current !== null) {
+        window.clearTimeout(soundTimerRef.current);
+      }
+    };
   }, []);
+
+  // Real-time bounded simulation tick based on active GridProfile
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSolarGeneration((prev) => {
+        const baseTarget = gridProfile === 'peak_solar' ? 18.6 : gridProfile === 'emp_storm' ? 9.2 : 14.8;
+        const drift = (baseTarget - prev) * 0.2 + (Math.random() - 0.5) * 0.3;
+        return Math.max(2.0, Math.min(24.0, +(prev + drift).toFixed(1)));
+      });
+      setWaterHarvested((prev) =>
+        Math.min(1200, prev + (gridProfile === 'emp_storm' ? 3 : 1))
+      );
+      setBatteryStorage((prev) => {
+        const drain = gridProfile === 'emp_storm' && empShieldActive ? -0.4 : gridProfile === 'peak_solar' ? 0.3 : 0.05;
+        return Math.min(100, Math.max(15, +(prev + drain + (Math.random() - 0.5) * 0.1).toFixed(1)));
+      });
+      setSchumannResonance(gridProfile === 'emp_storm' ? 7.89 : 7.83);
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [gridProfile, empShieldActive]);
 
   const handleToggleEmpShield = () => {
     const next = !empShieldActive;
@@ -39,13 +61,17 @@ export const TeslaEcosystemEngine: React.FC = () => {
   };
 
   const handlePlaySoundHealing = (freq: '432' | '528') => {
+    if (soundTimerRef.current !== null) {
+      window.clearTimeout(soundTimerRef.current);
+    }
     setActiveFrequency(freq);
     setIsSoundHealingPlaying(true);
     soundFx.playIlluminatiRelic();
     mcpService.addPoints(5, `Sacred Solfeggio Frequency Activated: ${freq} Hz`);
 
-    setTimeout(() => {
+    soundTimerRef.current = window.setTimeout(() => {
       setIsSoundHealingPlaying(false);
+      soundTimerRef.current = null;
     }, 2500);
   };
 
@@ -72,7 +98,29 @@ export const TeslaEcosystemEngine: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1 bg-slate-950/90 p-1 rounded-xl border border-cyan-500/30">
+              {(
+                [
+                  { id: 'balanced', label: 'Balanced' },
+                  { id: 'peak_solar', label: 'Peak Solar' },
+                  { id: 'emp_storm', label: 'EMP Storm' },
+                ] as const
+              ).map((prof) => (
+                <button
+                  key={prof.id}
+                  onClick={() => setGridProfile(prof.id)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+                    gridProfile === prof.id
+                      ? 'bg-cyan-400 text-black'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {prof.label}
+                </button>
+              ))}
+            </div>
+
             <button
               onClick={() => setIsHerbalModalOpen(true)}
               className="px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-emerald-500/20 transition-all flex items-center gap-2"
@@ -92,6 +140,38 @@ export const TeslaEcosystemEngine: React.FC = () => {
               <ShieldCheck className="w-4 h-4 text-cyan-400" />
               <span>EMP Dome: {empShieldActive ? 'ARMED' : 'OFF'}</span>
             </button>
+          </div>
+        </div>
+
+        {/* Interactive Subsystem Focus Bar */}
+        <div className="relative z-10 mt-4 pt-3 border-t border-cyan-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'energy', label: 'Energy Telemetry' },
+                { id: 'water', label: 'Water Loop' },
+                { id: 'ai', label: 'AI Load Balance' },
+                { id: 'security', label: 'EMP & Perimeter' },
+              ] as const
+            ).map((sub) => (
+              <button
+                key={sub.id}
+                onClick={() => setActiveSubsystemTab(sub.id)}
+                className={`px-3 py-1 rounded-lg font-mono text-[11px] border transition-colors ${
+                  activeSubsystemTab === sub.id
+                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 font-bold'
+                    : 'bg-black/30 border-white/10 text-slate-400 hover:text-white'
+                }`}
+              >
+                {sub.label}
+              </button>
+            ))}
+          </div>
+          <div className="font-mono text-[11px] text-cyan-300">
+            {activeSubsystemTab === 'energy' && `Solar Array: ${solarGeneration} kW · Solid-State Buffer: ${batteryStorage}%`}
+            {activeSubsystemTab === 'water' && `Canopy Capture: ${waterHarvested} L/day · UV/Ozonation Purity: 99.999%`}
+            {activeSubsystemTab === 'ai' && `Grid Profile: ${gridProfile.toUpperCase()} · Schumann: ${schumannResonance} Hz`}
+            {activeSubsystemTab === 'security' && `EMP Dome: ${empShieldActive ? 'ARMED (360° Geodesic)' : 'STANDBY'} · Acoustic Guard Active`}
           </div>
         </div>
       </div>

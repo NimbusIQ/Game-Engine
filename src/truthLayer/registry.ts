@@ -328,7 +328,59 @@ export const TRUTHLAYER_RECORDS: ReadonlyArray<TruthLayerRecord> = Object.freeze
       },
     ],
   },
+  {
+    id: 'tl_tartaria_fictionalized',
+    title: 'Lost Tartarian Empire & Mud-Flood Metropolis Claims',
+    publisher: 'Unverified Online Speculative Threads',
+    sourceDate: '2016–2025 CE (Modern Internet Lore)',
+    retrievedAt: '2026-11-15T00:00:00Z',
+    license: 'Unverified Secondary Commentary',
+    provenance: 'fictionalized',
+    category: 'Architecture',
+    archiveReference: 'None · Contradicted by LOC Blueprints & Sanborn Maps',
+    eraLabel: '19th c. Claims · Unverified',
+    summary:
+      'Modern narrative claiming 1893 exposition pavilions and civic capitols were salvaged remnants of a erased global civilization. Contradicted by structural iron contracts, staff-plaster bills, and construction photographs.',
+    claims: [
+      {
+        claimId: 'tf_1',
+        statement: 'The 1893 White City buildings were ancient permanent stone monuments.',
+        status: 'unsupported',
+        sourceExcerpt: 'Directly refuted by Burnham & Root structural iron contracts and 1894 demolition salvage auctions.',
+      },
+    ],
+  },
+  {
+    id: 'tl_ingolstadt_post1790_unknown',
+    title: 'Alleged Post-1790 Continental Illuminati Correspondence',
+    publisher: 'Fragmentary Pamphlet Reprints (Barruel / Robison Debates)',
+    sourceDate: '1797–1802 CE',
+    retrievedAt: '2026-11-15T00:00:00Z',
+    license: 'Public Domain Polemical Literature',
+    provenance: 'unknown',
+    category: 'Secret Societies',
+    archiveReference: 'Disputed Secondary Polemics · Missing Primary Provenance',
+    eraLabel: '1790–1802 CE · Europe',
+    summary:
+      'Late 18th-century polemics asserting suppressed Bavarian cells directed European revolutions. Lacks corroborated primary membership rosters post-1787.',
+    claims: [
+      {
+        claimId: 'iu_1',
+        statement: 'Organized Bavarian Illuminati lodges operated continuously after 1790.',
+        status: 'disputed',
+        sourceExcerpt: 'Insufficient primary correspondence beyond rhetorical scare literature.',
+      },
+    ],
+  },
 ]);
+
+export function getTruthLayerRecordById(recordId: string): TruthLayerRecord | undefined {
+  return TRUTHLAYER_RECORDS.find((r) => r.id === recordId);
+}
+
+export function isTruthLayerBridgeEligible(record: TruthLayerRecord): boolean {
+  return Boolean(record.sovereignBridge) && (record.provenance === 'verified' || record.provenance === 'contested');
+}
 
 export function getTruthLayerShortHash(record: TruthLayerRecord): string {
   return fnv1aHex(canonicalStringify(record));
@@ -344,9 +396,7 @@ export async function verifyTruthLayerIntegrity(): Promise<TruthLayerVerificatio
         sha256,
         shortHash: fnv1aHex(canonical),
         provenance: record.provenance,
-        eligibleForCampaignBridge:
-          Boolean(record.sovereignBridge) &&
-          (record.provenance === 'verified' || record.provenance === 'contested'),
+        eligibleForCampaignBridge: isTruthLayerBridgeEligible(record),
       };
     })
   );
@@ -363,7 +413,7 @@ export function getCompiledBridgeEvents(): Array<{
 }> {
   return TRUTHLAYER_RECORDS.filter(
     (r): r is TruthLayerRecord & { sovereignBridge: NonNullable<TruthLayerRecord['sovereignBridge']> } =>
-      Boolean(r.sovereignBridge) && (r.provenance === 'verified' || r.provenance === 'contested')
+      isTruthLayerBridgeEligible(r)
   ).map((r) => ({
     recordId: r.id,
     title: r.title,

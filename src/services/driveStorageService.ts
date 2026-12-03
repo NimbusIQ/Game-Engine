@@ -6,16 +6,16 @@ const STORAGE_KEY_CUSTOM_MODS = 'game_studio_custom_mods_v2';
 export const DEFAULT_PRESET_MODS: GameModConfig[] = [
   {
     id: 'mod_nimbus_storm',
-    title: 'Nimbus Roofing: Hailstorm Interceptor',
-    description: 'Developed with aerodynamic game logic from manus.iam@nimbusroofing.com. Dodge supercell turbulence & deflect debris.',
-    author: 'manus.iam @ Nimbus Dev Lab',
+    title: 'NIMBUS iQ AI: Storm Interceptor',
+    description: 'Developed with aerodynamic game logic from the NIMBUS iQ AI Dev Lab. Dodge supercell turbulence & deflect debris.',
+    author: 'NIMBUS iQ AI Dev Lab',
     version: '2026.10-R3',
     difficultyMultiplier: 1.15,
     playerSpeed: 0.72,
     bulletSpeed: 12,
     enemySpawnRate: 38,
     enemyArchetypes: ['nimbus_aerovane', 'scout', 'tank'],
-    specialRule: 'Every deflected shingle projectile awards +5 Nimbus Points to the MCP ledger.',
+    specialRule: 'Every deflected aerovane projectile awards +5 Nimbus Points to the MCP ledger.',
     palette: {
       bg: '#04121F',
       player: '#38BDF8',
@@ -63,7 +63,7 @@ export const DEFAULT_PRESET_MODS: GameModConfig[] = [
 export const DRIVE_ARCHIVE_ITEMS: DriveFolderItem[] = [
   {
     id: 'drv_1',
-    name: 'Nimbus Roofing: Hailstorm Interceptor.aisgame',
+    name: 'NIMBUS_iQ_AI_Storm_Interceptor.aisgame',
     type: 'game_build',
     source: 'shared_drive',
     size: '184 KB',
@@ -99,12 +99,23 @@ export const DRIVE_ARCHIVE_ITEMS: DriveFolderItem[] = [
   },
   {
     id: 'drv_5',
-    name: 'NimbusRoofing_MCP_Ballistics_Config.json',
+    name: 'NIMBUS_iQ_AI_MCP_Telemetry_Config.json',
     type: 'mcp_config',
     source: 'shared_drive',
-    size: '12 KB',
-    updatedAt: 'October 3, 2026',
-    loreText: 'Telemetry schemas and shingle deflection coefficients maintained by manus.iam@nimbusroofing.com for live game physics injection.',
+    size: '14 KB',
+    updatedAt: 'December 1, 2026',
+    loreText:
+      'NIMBUS iQ AI telemetry schemas, TruthLayer SHA-256 verification bindings, and Sovereign Earth manifest settings maintained for Game Studio.',
+  },
+  {
+    id: 'drv_6',
+    name: 'NIMBUS_iQ_AI_TruthLayer_Portal_Bundle.json',
+    type: 'mcp_config',
+    source: 'google_drive',
+    size: '48 KB',
+    updatedAt: 'December 1, 2026',
+    loreText:
+      'Editable NIMBUS iQ AI web & knowledge payload built from the 5 Illuminati Evidence Campaigns, 12 TruthLayer primary records, and Sovereign Earth // Nexus.',
   },
 ];
 
@@ -126,7 +137,7 @@ class DriveStorageService {
     const initial: HighScoreRecord[] = [
       {
         id: 'hs_1',
-        playerName: 'manus.iam@nimbus',
+        playerName: 'NIMBUS_iQ_Architect',
         score: 420,
         difficulty: 'hard',
         wave: 14,

@@ -1,5 +1,10 @@
 import { canonicalStringify, fnv1aHex, sha256Hex } from '../truthLayer/hash';
 import {
+  getTruthLayerRecordById,
+  getTruthLayerShortHash,
+  isTruthLayerBridgeEligible,
+} from '../truthLayer/registry';
+import {
   buildCombinedEventDeck,
   CONTENT_VERSION,
   INITIAL_CITIES,
@@ -13,12 +18,12 @@ import {
   Action,
   CheckpointHash,
   GameCommand,
-  MetricKey,
   Metrics,
   RecordedCommand,
   ReplayManifest,
   ResourceKey,
   Resources,
+  ScenarioId,
   WorldState,
 } from './types';
 
@@ -69,6 +74,7 @@ export function computeWorldChecksum(state: Omit<WorldState, 'stateChecksum'>): 
   const hashable = {
     rulesetVersion: state.rulesetVersion,
     contentVersion: state.contentVersion,
+    scenarioId: state.scenarioId,
     seed: state.seed,
     rngCursor: state.rngCursor,
     year: state.year,
@@ -78,6 +84,7 @@ export function computeWorldChecksum(state: Omit<WorldState, 'stateChecksum'>): 
     metrics: state.metrics,
     cities: state.cities,
     completedOneTimeProjects: state.completedOneTimeProjects,
+    appliedTruthLayerIds: state.appliedTruthLayerIds,
     projectCooldowns: state.projectCooldowns,
     valkar: state.valkar,
     activeEventId: state.activeEvent?.id ?? null,
@@ -99,11 +106,71 @@ function finalizeState(draft: Omit<WorldState, 'stateChecksum'>): WorldState {
   };
 }
 
-export function createInitialState(seed = 4242): WorldState {
+export const CAMPAIGN_SCENARIOS: ReadonlyArray<{
+  id: ScenarioId;
+  label: string;
+  summary: string;
+}> = [
+  {
+    id: 'standard',
+    label: 'Standard Mandate',
+    summary: 'Balanced hydrological reserves and moderate Valkar frontier tension.',
+  },
+  {
+    id: 'arid_crisis',
+    label: 'Arid Basin Crisis',
+    summary: 'Severe initial water and food scarcity; prioritizes Aqua Grid & Chaco hydro-engineering.',
+  },
+  {
+    id: 'valkar_escalation',
+    label: 'Valkar Escalation',
+    summary: 'Valkar begins mobilized at 68 military and 64% border tension.',
+  },
+];
+
+export function createInitialState(seed = 4242, scenarioId: ScenarioId = 'standard'): WorldState {
   const cleanSeed = Math.floor(Math.abs(Number(seed) || 4242)) || 4242;
+  const startingResources: Resources =
+    scenarioId === 'arid_crisis'
+      ? { treasury: 110, population: 95, food: 55, water: 48, energy: 75 }
+      : scenarioId === 'valkar_escalation'
+      ? { treasury: 130, population: 100, food: 80, water: 80, energy: 85 }
+      : { treasury: 120, population: 100, food: 85, water: 85, energy: 80 };
+
+  const startingMetrics: Metrics =
+    scenarioId === 'arid_crisis'
+      ? { stability: 64, loyalty: 64, economy: 56, technology: 36, military: 46 }
+      : scenarioId === 'valkar_escalation'
+      ? { stability: 68, loyalty: 70, economy: 58, technology: 36, military: 54 }
+      : { stability: 72, loyalty: 68, economy: 60, technology: 34, military: 48 };
+
+  const startingValkar =
+    scenarioId === 'valkar_escalation'
+      ? {
+          name: 'Valkar Dominion',
+          treasury: 130,
+          military: 68,
+          technology: 44,
+          aggression: 62,
+          diplomacyTension: 64,
+          lastMoveId: 'initial_posture',
+          lastMoveLabel: 'Forward Armor Massing',
+        }
+      : {
+          name: 'Valkar Dominion',
+          treasury: 115,
+          military: 56,
+          technology: 38,
+          aggression: 42,
+          diplomacyTension: 46,
+          lastMoveId: 'initial_posture',
+          lastMoveLabel: 'Frontier Garrisoned',
+        };
+
   const base: Omit<WorldState, 'stateChecksum'> = {
     rulesetVersion: RULESET_VERSION,
     contentVersion: CONTENT_VERSION,
+    scenarioId,
     seed: cleanSeed,
     rngCursor: 0,
     year: 1,
@@ -113,13 +180,7 @@ export function createInitialState(seed = 4242): WorldState {
     status: 'active',
     outcomeReason: null,
     empireName: 'Aurion Imperium',
-    resources: {
-      treasury: 120,
-      population: 100,
-      food: 85,
-      water: 85,
-      energy: 80,
-    },
+    resources: startingResources,
     lastAnnualNet: {
       treasury: 0,
       population: 0,
@@ -127,33 +188,19 @@ export function createInitialState(seed = 4242): WorldState {
       water: 0,
       energy: 0,
     },
-    metrics: {
-      stability: 72,
-      loyalty: 68,
-      economy: 60,
-      technology: 34,
-      military: 48,
-    },
+    metrics: startingMetrics,
     cities: INITIAL_CITIES.map((c) => ({ ...c, annualYield: { ...c.annualYield } })),
     completedOneTimeProjects: [],
+    appliedTruthLayerIds: [],
     projectCooldowns: {},
-    valkar: {
-      name: 'Valkar Dominion',
-      treasury: 115,
-      military: 56,
-      technology: 38,
-      aggression: 42,
-      diplomacyTension: 46,
-      lastMoveId: 'initial_posture',
-      lastMoveLabel: 'Frontier Garrisoned',
-    },
+    valkar: startingValkar,
     activeEvent: null,
     commandHistory: [],
     log: [
       {
         year: 1,
         kind: 'outcome',
-        title: 'Aurion Mandate Initialized',
+        title: `Aurion Mandate Initialized (${scenarioId})`,
         detail: `Campaign Year 01 begins under deterministic seed ${cleanSeed}. Authorize up to 3 strategic directives before advancing the year.`,
         checksum: 'init',
       },
@@ -288,6 +335,59 @@ export function dispatchCommand(state: WorldState, command: GameCommand): WorldS
         kind: 'directive' as const,
         title: `Directive Authorized: ${action.name}`,
         detail: `${action.category.toUpperCase()} · ${action.description}`,
+        checksum: tempChecksum,
+      },
+      ...state.log,
+    ].slice(0, 60);
+
+    return finalizeState(draft);
+  }
+
+  if (command.type === 'APPLY_TRUTHLAYER_PRECEDENT') {
+    const record = getTruthLayerRecordById(command.recordId);
+    if (!record || !isTruthLayerBridgeEligible(record) || !record.sovereignBridge) {
+      // Epistemic Trust Layer Gate: reject unverified, unknown, or fictionalized records cleanly
+      return state;
+    }
+    if (state.appliedTruthLayerIds.includes(record.id)) {
+      return state;
+    }
+
+    const mod = record.sovereignBridge;
+    const nextResources = applyResourceDelta(state.resources, mod.resourceDelta);
+    const nextMetrics = applyMetricDelta(state.metrics, mod.metricDelta);
+    const shortHash = getTruthLayerShortHash(record);
+
+    const draft: Omit<WorldState, 'stateChecksum'> = {
+      ...state,
+      resources: nextResources,
+      metrics: nextMetrics,
+      appliedTruthLayerIds: [...state.appliedTruthLayerIds, record.id],
+      activeEvent: {
+        id: mod.eventId,
+        title: mod.eventTitle,
+        summary: mod.eventSummary,
+        severity: 'truthlayer',
+        resourceDelta: mod.resourceDelta,
+        metricDelta: mod.metricDelta,
+        truthLayerSource: {
+          recordId: record.id,
+          provenance: record.provenance,
+          archiveReference: record.archiveReference,
+          shortHash,
+        },
+      },
+      commandHistory: [...state.commandHistory, recorded],
+      log: state.log,
+    };
+
+    const tempChecksum = computeWorldChecksum(draft);
+    draft.log = [
+      {
+        year: state.year,
+        kind: 'truthlayer' as const,
+        title: `Trust Layer Precedent Applied: ${mod.eventTitle}`,
+        detail: `${record.archiveReference} (${record.provenance} · #${shortHash.slice(0, 8)})`,
         checksum: tempChecksum,
       },
       ...state.log,
@@ -492,14 +592,15 @@ function resolveAdvanceYear(state: WorldState, recorded: RecordedCommand): World
 export async function replayAndVerifyCampaign(
   seed: number,
   commands: RecordedCommand[],
-  expectedCheckpoints?: CheckpointHash[]
+  expectedCheckpoints?: CheckpointHash[],
+  scenarioId: ScenarioId = 'standard'
 ): Promise<{
   finalState: WorldState;
   checkpoints: CheckpointHash[];
   allMatched: boolean;
   mismatchedYears: number[];
 }> {
-  let state = createInitialState(seed);
+  let state = createInitialState(seed, scenarioId);
   const checkpoints: CheckpointHash[] = [
     {
       year: state.year,
@@ -542,12 +643,29 @@ export async function replayAndVerifyCampaign(
   };
 }
 
+export async function rewindCampaignToYear(
+  seed: number,
+  scenarioId: ScenarioId,
+  commands: RecordedCommand[],
+  targetYear: number
+): Promise<WorldState> {
+  const truncated = commands.filter((c) => c.year < targetYear);
+  const result = await replayAndVerifyCampaign(seed, truncated, undefined, scenarioId);
+  return result.finalState;
+}
+
 export async function buildReplayManifest(state: WorldState): Promise<ReplayManifest> {
-  const verification = await replayAndVerifyCampaign(state.seed, state.commandHistory);
+  const verification = await replayAndVerifyCampaign(
+    state.seed,
+    state.commandHistory,
+    undefined,
+    state.scenarioId
+  );
   return {
     manifestVersion: '1.0',
     rulesetVersion: state.rulesetVersion,
     contentVersion: state.contentVersion,
+    scenarioId: state.scenarioId,
     seed: state.seed,
     finalYear: state.year,
     finalRngCursor: state.rngCursor,

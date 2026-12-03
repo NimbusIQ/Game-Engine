@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Languages, CheckCircle2, AlertTriangle, RotateCcw } from 'lucide-react';
 import { SemiticPuzzleScenario } from './types';
 import { SEMITIC_SCENARIOS } from './babelData';
@@ -27,6 +27,15 @@ export const SemiticRootMatrix: React.FC<SemiticRootMatrixProps> = ({
   const [selectedOrder, setSelectedOrder] = useState<'VSO' | 'SVO'>('VSO');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isSolved, setIsSolved] = useState(false);
+
+  useEffect(() => {
+    setSlots(['', '', '']);
+    setActiveSlot(0);
+    setSelectedBinyan('Paal (Simple Active)');
+    setSelectedOrder('VSO');
+    setFeedback(null);
+    setIsSolved(false);
+  }, [scenario.id]);
 
   const handleAssignConsonant = (letter: string) => {
     if (isSolved) return;

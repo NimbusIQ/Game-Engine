@@ -11,6 +11,7 @@ import {
   Camera,
   Map as MapIcon,
   Award,
+  ArrowLeftRight,
 } from 'lucide-react';
 import {
   COMMAND_ROOMS,
@@ -20,6 +21,7 @@ import {
 import { InventoryItem } from './types';
 import { soundFx } from '../../services/audioSynth';
 import { mcpService } from '../../services/mcpHandshakeService';
+import { getTruthLayerRecordById, isTruthLayerBridgeEligible } from '../../truthLayer/registry';
 
 const COMMAND_VERBS = [
   'LOOK',
@@ -34,8 +36,17 @@ const COMMAND_VERBS = [
   'QUIT',
 ] as const;
 
+const ROOM_TRUTHLAYER_MAP: Record<string, string> = {
+  chaco_canyon: 'tl_chaco_dendro_850',
+  vatican_archives: 'tl_vatican_1537',
+  worlds_fair: 'tl_chicago_1893_fair',
+  royal_society: 'tl_opticks_1730',
+};
+
 interface CommandParserHUDProps {
   onNavigateTab?: (tab: 'world_map' | 'verdict' | 'overview') => void;
+  appliedTruthLayerIds?: string[];
+  onDeployToSovereignEarth?: (recordId: string) => void;
 }
 
 const INITIAL_EIGHT_INVENTORY_IDS = [
@@ -69,7 +80,11 @@ function getItemVisualIcon(id: string) {
   }
 }
 
-export const CommandParserHUD: React.FC<CommandParserHUDProps> = ({ onNavigateTab }) => {
+export const CommandParserHUD: React.FC<CommandParserHUDProps> = ({
+  onNavigateTab,
+  appliedTruthLayerIds = [],
+  onDeployToSovereignEarth,
+}) => {
   const [currentRoomId, setCurrentRoomId] = useState<string>('chaco_canyon');
   const [inventoryIds, setInventoryIds] = useState<string[]>(INITIAL_EIGHT_INVENTORY_IDS);
   const [synthesizedItems, setSynthesizedItems] = useState<Record<string, InventoryItem>>({});
@@ -84,6 +99,10 @@ export const CommandParserHUD: React.FC<CommandParserHUDProps> = ({ onNavigateTa
   ]);
 
   const room = COMMAND_ROOMS[currentRoomId];
+  const roomRecordId = ROOM_TRUTHLAYER_MAP[currentRoomId];
+  const roomRecord = roomRecordId ? getTruthLayerRecordById(roomRecordId) : undefined;
+  const roomBridgeEligible = roomRecord ? isTruthLayerBridgeEligible(roomRecord) : false;
+  const roomAlreadyBridged = Boolean(roomRecordId && appliedTruthLayerIds.includes(roomRecordId));
   const allCatalog: Record<string, InventoryItem> = {
     ...INVENTORY_CATALOG,
     ...synthesizedItems,
@@ -298,11 +317,33 @@ export const CommandParserHUD: React.FC<CommandParserHUDProps> = ({ onNavigateTa
                 </button>
               ))}
             </div>
-            <div className="text-slate-400">
-              Container ({room.openableTarget}):{' '}
-              <span className={openStates[room.id] ? 'text-emerald-400' : 'text-amber-300'}>
-                {openStates[room.id] ? 'Open' : 'Sealed'}
-              </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="text-slate-400">
+                Container ({room.openableTarget}):{' '}
+                <span className={openStates[room.id] ? 'text-emerald-400' : 'text-amber-300'}>
+                  {openStates[room.id] ? 'Open' : 'Sealed'}
+                </span>
+              </div>
+              {onDeployToSovereignEarth && roomRecord && (
+                roomBridgeEligible ? (
+                  <button
+                    onClick={() => onDeployToSovereignEarth(roomRecord.id)}
+                    disabled={roomAlreadyBridged}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                      roomAlreadyBridged
+                        ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-200'
+                        : 'bg-emerald-500 hover:bg-emerald-400 text-black'
+                    }`}
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" />
+                    <span>{roomAlreadyBridged ? 'Precedent Active in Nexus' : 'Bridge Evidence to Nexus'}</span>
+                  </button>
+                ) : (
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-400 text-[11px]">
+                    Archival Citation Only
+                  </span>
+                )
+              )}
             </div>
           </div>
         </div>

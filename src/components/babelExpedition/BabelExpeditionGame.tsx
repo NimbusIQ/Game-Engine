@@ -48,8 +48,17 @@ export const BabelExpeditionGame: React.FC = () => {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
-  const isCompleted = waypointIndex >= EXPEDITION_WAYPOINTS.length;
-  const currentWaypoint = !isCompleted ? EXPEDITION_WAYPOINTS[waypointIndex] : null;
+  const failureReason =
+    rig.hull <= 0
+      ? 'Rig Hull Integrity reached 0%: mobile SIGINT chassis immobilized.'
+      : rig.fuel <= 0
+      ? 'Auxiliary Fuel & Battery Cells depleted: unable to power transponder rig.'
+      : rig.syndicateAlert >= 100
+      ? 'Syntax Syndicate Alert hit 100%: border checkpoints locked down across sector.'
+      : null;
+  const isFailed = Boolean(failureReason);
+  const isCompleted = !isFailed && waypointIndex >= EXPEDITION_WAYPOINTS.length;
+  const currentWaypoint = !isCompleted && !isFailed ? EXPEDITION_WAYPOINTS[waypointIndex] : null;
 
   const applyChoiceEffects = (choice: EncounterChoice) => {
     setRig((prev) => ({
@@ -78,6 +87,8 @@ export const BabelExpeditionGame: React.FC = () => {
     setExpeditionLog((prev) => [choice.outcomeText, ...prev]);
     setWaypointIndex((i) => i + 1);
     setActiveHack(null);
+    setAiDispatch(null);
+    setAiError(null);
     soundFx.playNimbusPointDing();
     mcpService.addPoints(30, `Babel Expedition Milestone: ${choice.label}`);
   };
@@ -234,20 +245,39 @@ export const BabelExpeditionGame: React.FC = () => {
             </div>
 
             {/* Active Hacking Modal Override inside Stage */}
-            {activeHack ? (
+            {activeHack && !isFailed ? (
               activeHack.type === 'ast' ? (
                 <AstPruningMinigame
+                  key={AST_SCENARIOS[0].id}
                   scenario={AST_SCENARIOS[0]}
                   onSuccess={() => applyChoiceEffects(activeHack.choice)}
                   onCancel={() => setActiveHack(null)}
                 />
               ) : (
                 <SemiticRootMatrix
+                  key={SEMITIC_SCENARIOS[waypointIndex % SEMITIC_SCENARIOS.length].id}
                   scenario={SEMITIC_SCENARIOS[waypointIndex % SEMITIC_SCENARIOS.length]}
                   onSuccess={() => applyChoiceEffects(activeHack.choice)}
                   onCancel={() => setActiveHack(null)}
                 />
               )
+            ) : isFailed ? (
+              <div className="bg-[#11141D] border border-rose-500/45 rounded-2xl p-8 text-center space-y-4">
+                <AlertTriangle className="w-10 h-10 text-rose-400 mx-auto" />
+                <h3 className="font-display text-2xl font-bold text-rose-100">
+                  Expedition Compromised
+                </h3>
+                <p className="text-sm text-rose-200/90 max-w-lg mx-auto">
+                  {failureReason} Re-initialize your Mobile SIGINT Rig to reattempt the Caucasus corridor.
+                </p>
+                <button
+                  onClick={handleResetExpedition}
+                  className="px-5 py-2.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-black font-bold text-xs inline-flex items-center gap-2"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Reset Rig &amp; Retry Route</span>
+                </button>
+              </div>
             ) : currentWaypoint ? (
               <div className="bg-[#11141D] border border-amber-500/30 rounded-2xl p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">

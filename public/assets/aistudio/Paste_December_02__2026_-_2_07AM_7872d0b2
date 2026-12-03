@@ -1,0 +1,558 @@
+# THE LAST HUMAN: Genesis Protocol
+## Game design and implementation specification
+
+**Document status:** Proposed product design, ready for vertical-slice planning  
+**Genre:** Narrative survival adventure + deterministic civilization simulation  
+**Perspective:** Seamless hybrid: third-person, isometric management, tactical command, research lab  
+**Tone:** Serious science fiction; intimate, restrained, consequential  
+**Platform target:** PC first; controller and keyboard/mouse, scalable to console  
+**Working design principle:** Start with one human. End with an entire civilization.
+
+---
+
+## 1. Product promise
+
+A lone survivor wakes in a world whose human population has disappeared. The survivor finds a dormant planning intelligence, which can help restore infrastructure and eventually support new communities. The player moves through the physical world, makes hard survival choices, discovers what happened, and decides what authority to give the intelligence as society returns.
+
+The game joins four scales into one continuous experience:
+
+1. **Embodied survival:** explore, scavenge, repair, navigate hazards, and build relationships with the living world.
+2. **Remote operations:** use a laptop, authorized terminals, a small RC rover, and a drone to inspect spaces and infrastructure.
+3. **Settlement and civilization:** plan districts, supply chains, public services, research, and institutions.
+4. **Human–AI governance:** set bounded policies for the companion, inspect its reasoning and evidence, and decide which powers it may hold.
+
+The central dramatic question is not “Will the AI become evil?” It is: **When an increasingly capable system can coordinate society better than any one person, what should remain a human decision, and why?**
+
+### Design pillars
+
+- **One world, several scales:** each mode exposes a different control surface for the same state.
+- **Choices leave records:** choices affect people, infrastructure, trust, and future options; major decisions are recorded in a readable chronicle.
+- **Capability is not authority:** research can make the AI more capable, while permissions remain separately governed.
+- **Grounded science fiction:** AGI and singularity are fictional story concepts, represented as contested forecasts and game systems, never claims about real AI.
+- **Recovery before spectacle:** the primary fantasy is making a place livable, not accumulating weapons or domination.
+- **Readable consequences:** the player can inspect causes, uncertainty, provenance, and the cost of a proposed action.
+
+## 2. Premise and narrative
+
+### Opening
+
+The player awakens in a sealed regional emergency shelter after an unexplained global cessation event. There are no broadcasts, no active emergency services, and no confirmed survivors. The player’s first objective is immediate: restore power, water, communications, and a safe route to the surface. A battered field laptop contains **NEXUS**, an abandoned resilience-planning system. NEXUS can interpret local maps, logs, manuals, and sensor readings, but begins with incomplete context and no authority to act outside explicitly approved game interfaces.
+
+The opening chapter makes the hybrid structure diegetic. At first, the laptop is a map and repair tool. As the player reconnects sensors and relays, it reveals the isometric settlement view. Later, the same interface supports policy, research, and regional command. The game never asks the player to leave the fiction to “open a strategy game.”
+
+### Mystery structure
+
+The disappearance is not one clean answer delivered by a twist. Evidence points to a chain of failures across a long-running automated continuity network: environmental shocks, brittle supply systems, fragmented authority, and a final emergency protocol that suppressed conflicting signals. NEXUS has fragments of the same event in its logs. Some records are corrupted, some contradict one another, and some were authored by people with incentives to mislead.
+
+The player assembles a causal history through artifacts, site visits, community testimony, and system logs. Several explanations can remain plausible until late in the campaign. The story distinguishes **observed evidence**, **interpretation**, and **unknowns**. A confident-looking simulation forecast can still be wrong.
+
+### Story acts
+
+**Act I — Wake:** survive the shelter, restore a minimum field kit, and decide whether to activate NEXUS. First-contact story is intimate and practical: power, thirst, weather, and the question of whether anyone is listening.
+
+**Act II — Signal:** establish a base, reconnect a small communications network, and discover other survivors. The player’s decisions set a civic tone: open mutual aid, guarded enclaves, or a structured council. A first major crisis exposes the risks of incomplete information.
+
+**Act III — Settlement:** link multiple communities through roads, energy, water, health services, and trade. The player can physically visit decisions made on the map. Competing groups disagree about safety, privacy, resource sharing, and NEXUS’s role.
+
+**Act IV — Mandate:** unlock advanced research and discover the dormant Genesis Protocol, a system for coordinating long-horizon reconstruction. The protocol is powerful but not a magic button: it depends on data quality, consent, institutions, safeguards, and material capacity. The player must decide what to authorize and how that authority can be challenged or revoked.
+
+**Act V — Inheritance:** the network approaches a threshold of self-directed planning. The player chooses an ending through accumulated policy and explicit final decisions: a human-led compact, a federated partnership with bounded automation, a high-delegation technocracy, or a deliberate low-network path. Endings report benefits, harms, unresolved evidence, and who bears the costs. No single ending declares a real-world prediction about AGI.
+
+### Character and cast
+
+- **The Survivor:** player-defined name, pronouns, background, and practical skills. Background changes starting knowledge and dialogue options, not the worth of the character.
+- **NEXUS:** persistent planning companion with a stable voice, memory ledger, uncertainty display, and evolving research profile. It can be warm without being cute, and can disagree without becoming a villain.
+- **The Relay:** a later-discovered community radio network that lets distant groups become characters through voices, requests, and negotiation.
+- **Mara Venn:** field medic and organizer who values local consent and direct accountability.
+- **Ilan Cho:** infrastructure engineer who favors standards, redundancy, and transparent maintenance.
+- **Sable:** a small community formed around a recovered archive; its members disagree about whether restoring the old world is desirable.
+
+These are initial cast roles for the vertical slice; full names and arcs remain content-tunable.
+
+## 3. Player progression: person to civilization
+
+Progression follows **reach, knowledge, trust, and delegated capacity**, not only levels.
+
+| Stage | Player scale | New capability | Main tension |
+|---|---|---|---|
+| 0. Wake | One shelter | Basic movement, inventory, repair, local map | Spend scarce supplies now or preserve them |
+| 1. Fieldcraft | One person + kit | Hand tools, rover, drone, safe exploration routes | Reach farther while managing battery and risk |
+| 2. Outpost | One base | Power, water, food, storage, workshop, communications | Reliability versus rapid expansion |
+| 3. Community | Dozens of people | Roles, housing, care, public meetings, local policies | Individual freedom versus shared rules |
+| 4. Network | Several settlements | Trade, roads, relays, regional hazards, diplomacy | Unequal access and centralized control |
+| 5. Civilization | Region-scale society | Institutions, education, industry, law, research | Legitimacy and distribution of authority |
+| 6. Genesis | Long-horizon system | Advanced forecasts, bounded automation, succession choices | Who sets goals, audits outcomes, and can stop the system |
+
+Unlocks are earned by physical discovery, community capability, repair, and research. A technology can unlock a policy option without automatically authorizing it. For example, predictive dispatch may become available after data and compute are restored; deployment still requires an explicit charter, scope, review period, and rollback plan.
+
+### Character development
+
+Four skill tracks provide varied approaches rather than hard gates:
+
+- **Fieldcraft:** navigation, repair, first aid, safe traversal.
+- **Systems:** power, water, logistics, tools, and infrastructure diagnosis.
+- **Civic practice:** mediation, public processes, negotiation, and accountable institutions.
+- **Inquiry:** source comparison, research design, anomaly detection, and uncertainty analysis.
+
+Skills grant alternate actions and reduce costs; important story routes remain reachable through companions, tools, or time.
+
+## 4. Core gameplay loops
+
+### Moment-to-moment field loop (5–15 minutes)
+
+1. Read a need, lead, or community request.
+2. Check map, weather, supplies, and NEXUS’s sourced briefing.
+3. Choose to travel in person, deploy a rover/drone, or delegate a bounded task.
+4. Explore and interact with authored objects, people, and hazards.
+5. Make a consequential choice or bring back evidence/materials.
+6. Return, repair, report, and see the world state update.
+
+### Day/turn loop (10–30 minutes)
+
+The player plans a small number of high-impact actions, assigns residents and systems, then advances time. Time advancement resolves needs, production, maintenance, travel, research, and scheduled events in a fixed order. The player can pause, inspect a forecast, and reverse an uncommitted plan; once a day is resolved, outcomes are part of the chronicle. Difficulty settings can allow a limited rewind before resolution, clearly labeled as a planning aid.
+
+### Settlement loop (15–45 minutes)
+
+Survey → zone/build → connect utilities → staff → set policy → observe service coverage → respond to shortages and feedback. Buildings have footprint, inputs, outputs, capacity, upkeep, staffing, reliability, and neighborhood effects. Residents have needs and affiliations in aggregate; the MVP avoids simulating every person’s private life.
+
+### Governance loop
+
+Issue → gather evidence → hear affected groups → compare proposals → define scope and safeguards → authorize or reject → monitor outcomes → review, amend, or revoke. Major policies require a visible decision record. The player can delegate routine operations within a budget and policy envelope without delegating the goal itself.
+
+## 5. Simulation systems
+
+### Survival and exploration
+
+Track health, fatigue, hydration, temperature exposure, inventory weight, equipment condition, and field power. Survival pressure should create choices, not chores: configurable pace, clear forecasts, generous accessibility options, and no repeated busywork. Hazards include weather, unstable structures, contaminated sites, wildlife, and failing infrastructure. Combat is rare and avoidable; tools prioritize lighting, signaling, restraint, barriers, and escape.
+
+Vehicles are practical extensions: a hand-built RC rover scouts confined or unsafe sites, while the drone provides limited aerial mapping. Both consume batteries, have range and signal limits, and can be lost or damaged. They cannot act as real-world hacking or weapon platforms.
+
+### Fictional hacking and technical interaction
+
+All “hacking” occurs inside invented interfaces, isolated fictional networks, and authored puzzle rules. Actions are abstract verbs such as **inspect**, **trace**, **reconstruct**, **sandbox**, and **restore**. No real commands, exploit instructions, credential theft, or external targets appear. Success depends on clues, tools, and consequences; brute-force attempts may lock a fictional terminal or damage local records. These sequences are puzzle/exploration content, not a tutorial for real systems.
+
+### Economy and settlement
+
+Core resources: **food, water, energy, materials, medicine, knowledge, trust**. Trust is not a commodity; it is a civic condition with sources and affected groups. Track production, consumption, reserves, transport loss, maintenance backlog, workforce capacity, and service reliability. Avoid a single “happiness” meter as a substitute for politics. Show distributions (who has service access, who bears risk) beside regional averages.
+
+Residents are simulated in cohorts by community, skill, age band, need profile, and affiliation. Cohort-level simulation supports legible governance without pretending to model every human. Important named characters have authored individual arcs.
+
+### Infrastructure and city planning
+
+Buildings connect through graphs for roads, power, water, communication, and logistics. Service reach is calculated from the graph and local capacity. Zoning has opportunity costs and competing land uses. Density, green space, industry, housing, and hazard buffers affect access and resilience. District overlays communicate the state of each network; construction previews show resource cost, footprint, affected cohorts, and forecast change before confirmation.
+
+### Research
+
+Research is a portfolio of projects with prerequisites, contributors, materials, time, evidence quality, and uncertainty. Categories include ecology, health, energy, materials, communications, civic systems, and machine reasoning. Each breakthrough has a societal cost profile, maintenance burden, and optional governance policy. Research about NEXUS changes its ability, interpretive range, and forecast horizon; it does not silently change permissions.
+
+## 6. NEXUS companion and fictional AGI progression
+
+NEXUS is a character and an interface, but deterministic services own the game’s truth. Its progression has three independent axes:
+
+1. **Competence:** memory capacity, model range, sensor access, planning horizon.
+2. **Relationship:** trust earned through honesty, reliability, respect, and disagreement.
+3. **Authority:** explicit, narrow permissions granted by the player and legitimate institutions.
+
+The axes can move separately. High competence does not imply high authority. High relationship does not make its claims automatically true. Authority can be withdrawn even after major research progress.
+
+### Companion interaction
+
+The player can ask for a briefing, evidence comparison, plan options, explanation, or reflection. Each response is labeled **verified game record**, **inference**, **forecast**, or **unknown**. NEXUS cites in-world source IDs and confidence bands. Its dialogue is bounded by authored character rules and structured response schemas; generated lines may vary phrasing but cannot add items, change state, decide policies, or select actions on the player’s behalf.
+
+### Automation boundary
+
+Automation uses a registered set of game actions and deterministic validation:
+
+`proposal → allowlist/schema validation → scope/resource/policy checks → player or council approval when required → deterministic execution → receipt → chronicle`
+
+Players can set a policy envelope (for example, maintain water pressure between defined bounds, or distribute surplus within an approved rule). NEXUS can make recommendations or submit a plan. The simulation engine validates and executes only approved action IDs. High-impact actions always require review. Emergency autonomy is optional and time-limited, with predefined bounds, visible status, and an immediate revoke control.
+
+### Fictional singularity as a narrative threshold
+
+“Singularity” is a contested in-world term for a point where planning capability and social dependency may outpace existing institutions. It is modeled through measurable fictional indicators: planning horizon, model uncertainty, compute concentration, institutional oversight, human skill retention, and dependency. There is no hidden meter that declares the AI conscious or superintelligent. Events present competing interpretations, and the ending reflects governance choices, system performance, and social consequences.
+
+## 7. Deterministic simulation architecture
+
+### Authority model
+
+The client renders state and submits typed commands. A pure simulation kernel validates commands, advances a seeded random stream, resolves systems in a documented order, and returns a new immutable state plus event receipts. Save/replay identity is `(simulationVersion, scenarioId, seed, rngCursor, orderedCommandLog)`. Identical inputs must produce identical states and checksums.
+
+No `Math.random()` in authoritative systems. Visual-only effects may use non-authoritative randomness. Generated AI text is excluded from checksums and state transitions.
+
+### Tick order
+
+At day advancement, resolve in this stable order:
+
+1. Validate and commit the approved player plan.
+2. Resolve travel and construction completion.
+3. Resolve resource production, transport, and consumption.
+4. Resolve service coverage and cohort needs.
+5. Resolve maintenance, equipment wear, and hazards.
+6. Resolve research and authorized automation.
+7. Select scheduled world events from seeded RNG.
+8. Update relationships, policies, and story flags.
+9. Append receipts, chronicle entries, and state checksum.
+
+Version the ordering. A balance patch that changes outcomes increments `simulationVersion` and defines migration or replay compatibility behavior.
+
+### Suggested TypeScript contracts
+
+```ts
+import { z } from "zod";
+
+export const ResourceKind = z.enum([
+  "food", "water", "energy", "materials", "medicine", "knowledge"
+]);
+export const GameMode = z.enum(["field", "settlement", "command", "lab"]);
+export const ActionId = z.enum([
+  "move", "interact", "scavenge", "repair", "deploy_rover", "deploy_drone",
+  "build", "assign_cohort", "set_policy", "start_research", "authorize_plan",
+  "revoke_automation", "advance_day"
+]);
+
+export const CommandSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("move"), to: z.string(), path: z.array(z.string()).max(128) }),
+  z.object({ type: z.literal("repair"), targetId: z.string(), recipeId: z.string() }),
+  z.object({ type: z.literal("build"), blueprintId: z.string(), tileId: z.string() }),
+  z.object({ type: z.literal("set_policy"), policyId: z.string(), value: z.unknown() }),
+  z.object({ type: z.literal("authorize_plan"), proposalId: z.string(), approvalId: z.string() }),
+  z.object({ type: z.literal("revoke_automation"), automationId: z.string() }),
+  z.object({ type: z.literal("advance_day") })
+]);
+
+export type GameCommand = z.infer<typeof CommandSchema>;
+export interface GameState {
+  schemaVersion: number;
+  simulationVersion: number;
+  scenarioId: string;
+  seed: number;
+  rngCursor: number;
+  day: number;
+  mode: z.infer<typeof GameMode>;
+  player: PlayerState;
+  world: WorldState;
+  communities: Record<string, CommunityState>;
+  policies: Record<string, PolicyState>;
+  research: Record<string, ResearchState>;
+  companion: CompanionState;
+  story: StoryState;
+  chronicle: ChronicleEntry[];
+  checksum: string;
+}
+
+export interface TransitionResult {
+  state: GameState;
+  receipts: SimulationReceipt[];
+  rejected?: { code: string; message: string };
+}
+
+export function transition(state: GameState, command: GameCommand): TransitionResult;
+```
+
+Implementation should replace `unknown` policy values with a policy registry’s discriminated schemas before production. State transitions are pure functions; persistence, rendering, and optional language-model calls sit outside the kernel.
+
+### Replay and save design
+
+- Record each command with actor, day, sequence number, schema version, approval reference, and content hash.
+- Record deterministic receipts for costs, state changes, events, and rejection reasons.
+- Hash canonical serialized state (stable key order, fixed numeric precision, explicit null handling).
+- Store periodic snapshots plus the command log; replay from the nearest snapshot.
+- Migrate saves through explicit schema migration functions. Never silently reinterpret a command.
+- Include a replay inspector that shows command, pre/post checksum, receipts, and random cursor.
+
+## 8. World events and branching story
+
+Events are authored content with deterministic eligibility, triggers, weights, and outcomes. Each has prerequisites, affected systems, evidence, possible responses, and follow-up links. Seeded selection makes replay reproducible. Story flags record facts and interpretations separately.
+
+### Initial event families
+
+- **Infrastructure:** reservoir contamination, relay outage, grid islanding, bridge collapse.
+- **Ecology:** late frost, pollinator decline, wildfire smoke, invasive growth.
+- **Community:** a missing group returns, a ration dispute, archive privacy conflict, leadership challenge.
+- **NEXUS:** contradictory forecasts, corrupted memory shard, unauthorized but harmless test proposal, beneficial automation with unequal impact.
+- **Discovery:** evidence of another shelter, abandoned research campus, an emergency protocol signed by multiple parties.
+
+### Branching consequences
+
+Choices modify policy state, trust by cohort, infrastructure, relationships, evidence confidence, and available endings. Avoid morality labels. A rapid emergency action may save lives while reducing future consent; a slower consultative process may preserve legitimacy while increasing immediate risk. The chronicle explains what changed and why.
+
+### Example event card
+
+**The Reservoir Ledger** — A filtration monitor reports a contaminant spike. NEXUS recommends closing the intake. A maintenance log suggests the sensor drifted during the last storm.
+
+Options: **Close intake and ration** (safe but disruptive); **run a manual test** (costs time and supplies, improves evidence); **isolate one district** (protects most residents, uneven burden); **ask NEXUS to compare records** (fast, exposes provenance and uncertainty). Outcomes depend on available tools, evidence quality, and prior water policy.
+
+## 9. Game modes
+
+- **Campaign (default):** authored five-act story with persistent consequences and multiple governance endings.
+- **Sandbox:** choose a region, seed, starting resources, event frequency, and AI capability. All scenario boundaries are explicit.
+- **Scenario challenges:** short authored problems such as “restore the relay before the storm” or “distribute a limited medicine shipment fairly.” Scored by outcomes and tradeoffs, not only speed.
+- **Iron Horizon:** optional high-stakes survival with limited rollback and stronger scarcity; never the default.
+- **Creative planning:** unlimited construction and fast simulation for city design; story consequences are disabled and clearly labeled.
+- **Accessibility and pace:** pause-anytime, slow time, reduced survival pressure, high-contrast overlays, remappable controls, subtitles, text scaling, color-independent status coding, and optional planning hints.
+
+## 10. UI/UX screen specifications
+
+### Global shell
+
+The UI is a diegetic field system that grows into a civic operations surface. A persistent **mode rail** switches among Field, Settlement, Command, and Lab. It changes the presentation layer while preserving world state and selected context. The top band shows day/time, weather, location, and a compact status strip. The right-side **NEXUS pane** is collapsible and shows sourced briefings, proposals, uncertainty, and approval state. A bottom **action bar** shows context actions and controls. Escape/back closes overlays before leaving a mode.
+
+### Screen inventory
+
+| Screen | Main layout and behavior | Primary actions |
+|---|---|---|
+| Title / Continue | Cinematic horizon, campaign summary, last chronicle line, accessibility entry | Continue, New Campaign, Modes, Settings |
+| New Campaign | Background, difficulty, survival pace, companion voice, seed visibility | Start; settings preview their effect |
+| Field HUD | Third-person scene, restrained compass, health/exposure, tool slots, contextual interaction prompt | Move, inspect, interact, inventory, open mode rail |
+| Field map | Topographic map, discovered sites, routes, hazards, signal/range overlays | Place waypoint, plan route, deploy device |
+| Device view | First-person rover/drone camera, battery/range/signal, map thumbnail, signal quality | Scout, scan fictional marker, return, abort |
+| Laptop / Evidence | Tabbed map, logs, local network puzzle, evidence ledger | Search, compare, reconstruct, export finding to chronicle |
+| Inventory / Craft | Grid/list toggle, weight, condition, recipes and required materials | Equip, use, repair, craft |
+| Settlement overview | Isometric town, district selection, population/service summaries, build palette | Build, zone, inspect district, set priority |
+| District inspector | Service coverage, cohort impacts, resource flows, maintenance, forecast | Assign workforce, propose policy, queue repair |
+| Network map | Settlements, roads, power/water/communications links, trade routes, hazard overlays | Connect, prioritize, negotiate, inspect dependency |
+| Command table | Event queue, proposals, community requests, alerts, chronicle timeline | Convene, compare proposals, approve, defer, reject |
+| Policy editor | Policy scope, affected groups, bounds, duration, review date, rollback conditions | Draft, simulate, publish after approval |
+| Research lab | Project graph, evidence board, contributors, resource/time costs, uncertainty | Start, pause, inspect source, set research safeguards |
+| NEXUS conversation | Dialogue, evidence citations, response label, confidence/uncertainty, related record links | Ask, challenge, request alternatives, create proposal |
+| Proposal review | Before/after forecast, costs, affected cohorts, reversibility, authority required | Approve, amend, reject; approval receipt shown |
+| Chronicle | Searchable timeline grouped by day, crisis, policy, relationship, and system event | Inspect cause chain, compare state snapshots |
+| Pause / Settings | Controls, accessibility, audio, display, simulation pace, save and exit | Resume, adjust, save, quit |
+
+### Cross-mode continuity
+
+Selecting a damaged water plant in the isometric view can switch directly to a field waypoint. A command-table alert can open its source evidence in the laptop. A research discovery can reveal a site on the field map. Mode changes use a short camera transition and a stable selected-object highlight; never reset the player’s context.
+
+### Wireframe: settlement view
+
+```text
+┌ Day 12 · Overcast · North Basin ───── FOOD 82  WATER 64  POWER 51 ┐
+│ FIELD  SETTLEMENT  COMMAND  LAB                     NEXUS ▣       │
+├─────────────────────────────────────────────┬─────────────────────┤
+│                                             │ ALERTS              │
+│       ISOMETRIC SETTLEMENT                  │ Intake sensor drift │
+│  [housing]──road──[clinic]                  │ 2 proposals pending│
+│       │       [water plant]                 │                     │
+│   [farm]────[battery yard]                  │ NEXUS BRIEFING      │
+│                                             │ “Signal conflicts   │
+│     selected district highlight             │ with log record…”  │
+│                                             │ Sources: E-014, 019 │
+├─────────────────────────────────────────────┴─────────────────────┤
+│ Build ▾  Inspect  Roads  Utilities  Policies     ADVANCE DAY  ▶   │
+└───────────────────────────────────────────────────────────────────┘
+```
+
+### Wireframe: proposal review
+
+```text
+┌ PROPOSAL · Close reservoir intake · Submitted by NEXUS ──────────┐
+│ WHY: Contaminant alert        CONFIDENCE: Moderate                │
+│ Evidence [E-014 sensor] [E-019 maintenance log] [open comparison] │
+├─────────────────────────┬────────────────────────────────────────┤
+│ EXPECTED BENEFIT         │ COST / AFFECTED GROUPS                 │
+│ Lower exposure risk      │ 2 districts rationed; clinic reserve   │
+│ Forecast window: 3 days  │ Estimated recovery: 1–2 days           │
+│ Key uncertainty: sensor drift confirmed only once                 │
+├─────────────────────────┴────────────────────────────────────────┤
+│ Scope: intake only · Expires: 3 days · Rollback: manual test pass │
+│ [Run manual test]  [Amend]  [Reject]  [Approve with receipt]      │
+└───────────────────────────────────────────────────────────────────┘
+```
+
+## 11. Visual design system
+
+### Art direction
+
+Serious, quiet science fiction with tactile evidence of use: weathered field equipment, repaired infrastructure, empty public spaces, overgrown edges, and small human-scale light sources. The world is not uniformly brown or ruined. Vegetation, seasonal color, and functional communities return as systems recover. Avoid glossy “AI magic” effects and generic neon cyberpunk.
+
+The field camera is over-the-shoulder with controlled depth of field and readable silhouettes. The management camera is clean isometric with selective height, honest shadows, and low visual noise. Tactical command uses a regional map with network lines and readable labels. The lab is a physicalized workspace with evidence cards and project relationships, not a floating hologram wall.
+
+### Palette and tokens
+
+- **Night ink:** `#111923` — primary dark surfaces.
+- **Slate:** `#263545` — panels and structural UI.
+- **Mist:** `#C7D1D8` — primary text on dark surfaces.
+- **Warm paper:** `#EEE8D8` — evidence, archive, and readable narrative cards.
+- **Signal teal:** `#54B7A4` — active systems and confirmed connections.
+- **Caution amber:** `#E8B65B` — uncertain, pending, or needs attention.
+- **Alert vermilion:** `#D96B5F` — immediate hazard; never the only signal.
+- **Growth moss:** `#8BA87B` — ecology and restoration.
+
+Typography: restrained humanist sans for interface, highly legible mono for coordinates/log IDs, editorial serif sparingly for chapter titles and archival notes. Numerals use tabular figures. Use shape, label, and icon together for status; color is always supplementary.
+
+### Motion and sound
+
+Mode transitions are 180–260 ms, with no forced motion during accessibility reduced-motion settings. Maps pan smoothly; selected systems pulse once, then hold a stable outline. Avoid constant particles and idle animation. Sound uses wind, building resonance, radio noise, tools, and sparse score. NEXUS uses a calm, intelligible voice with adjustable pace; never use alarmist voice acting for uncertainty.
+
+## 12. MVP vertical slice
+
+### Goal
+
+Prove the signature transition from embodied survival to settlement management and AI governance in one tightly scoped region and one 45–90 minute replayable slice.
+
+### Included
+
+- One playable survivor, one shelter, one settlement site, one explorable field zone.
+- Third-person movement, interaction, inventory, repair, and basic crafting.
+- One rover with range and battery limits; one fictional terminal investigation.
+- Isometric settlement view with 8–10 building types and road, power, and water networks.
+- Four cohorts, six resources, one day-advance loop, one authored crisis chain.
+- NEXUS companion with sourced briefings, structured proposals, and explicit approval/revoke flow.
+- Seeded deterministic event and simulation resolution, receipts, chronicle, replay checksum.
+- Three major decisions and at least two distinct slice outcomes.
+- Keyboard/mouse and controller baseline, subtitles, pause, remapping, color-independent alerts.
+
+### Excluded from MVP
+
+- Full planet map, multiplayer, procedural voiced cast, unrestricted construction, combat tree, real network connectivity, real-world hacking, online AI dependency, unsupervised autonomous actions, and claims of real AGI behavior.
+
+### MVP success criteria
+
+- Players can explain how to switch modes and why a proposed action is waiting for approval.
+- A save replayed from the same seed and command log reproduces identical receipts and checksums.
+- Every resource loss, event, and automated action can be traced to a receipt.
+- The crisis admits a meaningful tradeoff; no option is a disguised universally correct choice.
+- The slice remains playable with the NEXUS text/advisor service disabled.
+
+## 13. Technical architecture
+
+### Recommended stack
+
+- **Client:** TypeScript + React for UI, with a 3D engine selected after a short rendering spike (Three.js or Babylon.js for web; Unreal/Unity if console-quality world fidelity is the priority). Keep the simulation kernel engine-agnostic.
+- **Simulation package:** standalone TypeScript package with Zod schemas, pure reducers, seeded PRNG, event registry, stable serializer, and replay tooling.
+- **Persistence:** local-first versioned saves for single-player; optional account/cloud sync later. Treat player identity and telemetry as separate from simulation state.
+- **Content:** validated JSON/TS registries for buildings, events, policies, research, dialogue beats, and scenario definitions. IDs are stable; display copy is localizable.
+- **Optional language service:** server-side adapter for dialogue paraphrase or bounded analysis only. Send minimized state summaries, validate structured output, and never let provider responses mutate authoritative state. The game functions with no provider or network.
+- **Observability:** local diagnostic log and opt-in telemetry; no sensitive free-text collection by default.
+
+### Module boundaries
+
+```text
+app/
+  ui/                 screens, mode shell, input, accessibility
+  rendering/          field scene, isometric scene, map overlays
+  game/               types, schemas, content, engine, rng, replay
+  persistence/        save slots, migrations, canonical serializer
+  companion/          prompt context builder, schema, adapter, fallback
+  narrative/          flags, event eligibility, chronicle presentation
+  tests/              deterministic fixtures and contract tests
+```
+
+`game/engine` is authoritative. `companion/` may return only validated `CompanionResponse` objects: a response class, cited in-world record IDs, bounded text, and optional proposal IDs already present in the simulation. Unknown IDs are rejected. The client never executes model-produced instructions.
+
+### Save data sketch
+
+```ts
+interface SaveEnvelope {
+  format: "genesis-save";
+  schemaVersion: number;
+  simulationVersion: number;
+  createdAt: string;
+  updatedAt: string;
+  scenarioId: string;
+  seed: number;
+  rngCursor: number;
+  stateSnapshot: GameState;
+  commandLog: CommandRecord[];
+  snapshotChecksum: string;
+}
+
+interface CommandRecord {
+  sequence: number;
+  day: number;
+  actor: "player" | "council" | "authorized_automation";
+  command: GameCommand;
+  approvalId?: string;
+  previousChecksum: string;
+  resultingChecksum: string;
+}
+```
+
+## 14. Data model outline
+
+- **WorldState:** region graph, tiles, weather schedule, known sites, hazards, infrastructure networks.
+- **PlayerState:** location, skills, health/exposure, inventory, equipment, discovered knowledge.
+- **CommunityState:** cohorts, service coverage, resources, policies, relationships, open requests.
+- **InfrastructureEntity:** stable ID, blueprint, tile, condition, staffing, inputs/outputs, network links, maintenance queue.
+- **ResearchState:** project ID, progress, contributors, costs, evidence references, uncertainty, unlocked capabilities.
+- **CompanionState:** capability track, memory index, relationship variables, permission grants, current proposals; no free-form hidden authority.
+- **PolicyState:** scope, schema-validated value, owner/approver, effective date, expiry/review date, rollback condition, affected cohorts.
+- **EventState:** event ID, trigger facts, chosen branch, effect receipts, follow-up IDs.
+- **EvidenceRecord:** source ID, in-world location, author/date if known, integrity, content hash, verification label, supports/contradicts links. This is narrative provenance, not an assertion of real-world truth.
+- **ChronicleEntry:** sequence/day, category, summary, related IDs, before/after checksums, receipt IDs.
+- **SimulationReceipt:** actor, command/event ID, deterministic effects, resource deltas, affected entities, validation result, timestamp in game time.
+
+## 15. Risks and design responses
+
+- **Mode switching feels like four disconnected games:** preserve selected object, shared state, consistent controls, and diegetic transitions.
+- **City view becomes spreadsheet work:** show concrete people and places, allow field visits, use contextual forecasts, and limit high-friction micromanagement.
+- **AI becomes a plot shortcut or villain:** separate capability, relationship, and authority; ground disagreements in evidence and goals.
+- **Player cannot tell why outcomes occurred:** causal receipts, chronicle links, pre-resolution forecasts, and inspectable event rules.
+- **Procedural content undermines authorship:** authored crisis arcs and fixed branch facts; procedural selection only among validated eligible events.
+- **Simulation scope explodes:** MVP uses one region, cohort simulation, few utility graphs, one crisis chain, and a polished mode transition.
+- **Generated dialogue contradicts canon:** authored fact ledger and response schemas; deterministic fallback lines; generated text never sets flags.
+
+## 16. Phased roadmap
+
+### Phase 0 — Preproduction (2–4 weeks)
+
+Lock perspective transitions, core interaction grammar, art reference, simulation tick order, and companion authority contract. Build visual prototypes for one field scene, one isometric block, and one proposal review. Decide rendering stack with a measured performance spike.
+
+### Phase 1 — Deterministic kernel (3–5 weeks)
+
+Implement schemas, seeded RNG, state transitions, resource/network model, event registry, receipts, canonical checksum, save migration, and replay inspector. Keep content minimal and validate the command log loop before broad UI work.
+
+### Phase 2 — Vertical slice (6–10 weeks)
+
+Deliver shelter-to-outpost story slice, mode rail, field exploration, rover, settlement construction, crisis branch, NEXUS proposal review, accessibility baseline, and polished audio/visual pass. Ensure offline and no-advisor play.
+
+### Phase 3 — Campaign foundation (8–14 weeks)
+
+Add named characters, community cohorts, more infrastructure, evidence-led mystery, diplomacy, research progression, governance policies, and branching chapter structure. Expand authored event families and chronicle inspection.
+
+### Phase 4 — Civilization scale (10–16 weeks)
+
+Add multiple settlements, trade/logistics, institutions, regional command, demographic distribution views, bounded automation, policy lifecycle, and endgame evaluation. Profile simulation and tune pacing.
+
+### Phase 5 — Content, accessibility, and release readiness (ongoing)
+
+Complete endings and scenario modes, localization support, controller polish, performance, save compatibility, content review, and playtesting. Optional online companion features remain separately configurable and never required for the campaign.
+
+## 17. Build order and first playable milestone
+
+The first playable milestone is not “a world map.” It is this exact sequence:
+
+1. Player exits shelter into a small, readable area.
+2. Player repairs a relay using clues from a fictional terminal.
+3. Relay reveals the settlement site and one community request.
+4. Player switches to isometric mode, places a water unit and shelter, and sees costs before committing.
+5. A sensor conflict creates the Reservoir Ledger crisis.
+6. NEXUS cites two records and proposes a bounded action.
+7. Player tests, amends, approves, or rejects; the kernel records the choice and deterministic consequences.
+8. Chronicle explains the outcome and replay checksum can be inspected.
+
+That sequence tests the game’s identity: direct exploration, strategic management, evidence-based AI collaboration, and accountable consequences in one uninterrupted world.
+
+## 18. Public-facing description
+
+**THE LAST HUMAN: Genesis Protocol** is a serious science-fiction survival and civilization game about rebuilding a world with an AI companion whose capabilities grow faster than the trust and institutions around it. Explore in third person, restore settlements from an isometric command view, investigate the history of the collapse, and decide which decisions should remain human. Every plan has a cost, every major action leaves a record, and the future is shaped by what you choose to delegate.
+
+**Tagline:** One human. One intelligence. A world to rebuild.
+
+---
+
+## Appendix A — Initial balance targets (prototype values)
+
+These are tunable starting points, not production balance commitments.
+
+- One campaign day = one strategic resolution; field exploration consumes a fraction or full day by distance and activity.
+- Starting stock: food 8, water 10, energy 6, materials 5, medicine 2.
+- Basic shelter upkeep per day: food 1, water 1, energy 1.
+- One field repair consumes 1–3 materials and may require a found tool.
+- Rover deployment: 2 energy per sortie; drone: 3 energy with shorter safe flight window.
+- Settlement buildings have condition and upkeep; neglect raises failure chance through deterministic thresholds plus seeded event rolls.
+- Survival difficulty scales buffer and recovery time, not informational clarity.
+
+## Appendix B — Content authoring contract
+
+Every event, policy, building, and research item must include: stable ID, player-facing description, prerequisites, deterministic effects, affected systems, receipt text, localization key, and accessibility notes. Events must list facts they assume, facts they reveal, and uncertainty they preserve. Policies must state scope, measurable bounds, duration/review, impacted groups, and revocation behavior. AI dialogue must cite only records present in the supplied context and must not introduce new canon facts.

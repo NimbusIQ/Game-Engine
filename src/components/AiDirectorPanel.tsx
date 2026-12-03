@@ -153,7 +153,7 @@ export const AiDirectorPanel: React.FC<AiDirectorPanelProps> = ({
           </button>
         </div>
         <div className="flex gap-1.5 flex-wrap pt-1">
-          {['Nimbus Shingle Storm', 'Sacred Pyramid Siege', 'Hypersonic Chronos'].map((preset) => (
+          {['Nimbus Storm Interceptor', 'Sacred Pyramid Siege', 'Hypersonic Chronos'].map((preset) => (
             <button
               key={preset}
               onClick={() => setPrompt(preset)}

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Terminal, Shield, BookOpen, Key, CheckCircle, ArrowRight } from 'lucide-react';
+import { Terminal } from 'lucide-react';
 import { soundFx } from '../../services/audioSynth';
+import { mcpService } from '../../services/mcpHandshakeService';
 
 interface CommandOutput {
   command?: string;
@@ -26,10 +27,12 @@ export const VaticanTerminal: React.FC = () => {
     },
   ]);
 
-  const terminalEndRef = useRef<HTMLDivElement>(null);
+  const consoleBodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    terminalEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (consoleBodyRef.current) {
+      consoleBodyRef.current.scrollTop = consoleBodyRef.current.scrollHeight;
+    }
   }, [history]);
 
   const handleCommand = (e: React.FormEvent) => {
@@ -65,6 +68,7 @@ export const VaticanTerminal: React.FC = () => {
             'Document added to your investigation briefcase!\nClassification logged as: DOCUMENTED.\n+25 Nimbus Investigation Points awarded.';
           newHistory[newHistory.length - 1].type = 'success';
           soundFx.playNimbusPointDing();
+          mcpService.addPoints(25, 'Vatican Papal Decree (1537) Secured');
         } else {
           newHistory[newHistory.length - 1].response = 'You have already secured this parchment in your inventory.';
         }
@@ -118,7 +122,10 @@ export const VaticanTerminal: React.FC = () => {
       </div>
 
       {/* Output Console */}
-      <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs leading-relaxed scrollbar-thin scrollbar-thumb-cyan-500/20">
+      <div
+        ref={consoleBodyRef}
+        className="flex-1 p-4 overflow-y-auto space-y-3 text-xs leading-relaxed scrollbar-thin scrollbar-thumb-cyan-500/20"
+      >
         {history.map((h, i) => (
           <div key={i} className="space-y-1">
             {h.command && (
@@ -142,7 +149,6 @@ export const VaticanTerminal: React.FC = () => {
             </div>
           </div>
         ))}
-        <div ref={terminalEndRef} />
       </div>
 
       {/* Input Line */}

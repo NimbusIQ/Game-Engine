@@ -21,12 +21,12 @@ const DOSSIERS = [
   },
   {
     id: 'dossier_2',
-    title: 'The Manus.iam & Nimbus Atmospheric Treaty',
-    classification: 'CORPORATE CONCLAVE // EYES ONLY',
-    date: 'October 1, 2026',
+    title: 'NIMBUS iQ AI Provenance & Telemetry Treaty',
+    classification: 'NIMBUS iQ AI GATEWAY // VERIFIED',
+    date: 'December 1, 2026',
     excerpt:
-      'Under the cover of architectural weather resistance, the Nimbus Roofing IAM team at nimbusroofing.com engineered high-velocity deflection aerodynamics. Shingle geometry mirrors the stealth triangular facets of our Bavarian obelisks.',
-    ruleBuff: 'MCP telemetry directly channels Nimbus Points from hailstone fragmentation into persistent cloud ledgers.',
+      'The NIMBUS iQ AI platform unifies aerodynamic arcade telemetry with SHA-256 primary-source TruthLayer archives and deterministic Sovereign Earth // Nexus campaign verification.',
+    ruleBuff: 'MCP telemetry channels Nimbus Investigation & Simulation Points directly from TruthLayer audits and boss intercepts into persistent ledgers.',
   },
   {
     id: 'dossier_3',

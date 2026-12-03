@@ -4,6 +4,7 @@ import {
   dispatchCommand,
   getEligibleActionIds,
   replayAndVerifyCampaign,
+  rewindCampaignToYear,
 } from '../engine';
 import { validateAndFilterDecision } from '../../../server/advisor';
 import { verifyTruthLayerIntegrity, getCompiledBridgeEvents } from '../../truthLayer/registry';
@@ -12,6 +13,7 @@ async function runTests() {
   // 1. Reproducible 3-year campaign starting with Aqua Grid
   let stateA = createInitialState(4242);
   assert.equal(stateA.year, 1);
+  assert.equal(stateA.scenarioId, 'standard');
   assert.equal(stateA.directivesUsedThisYear, 0);
   assert.ok(getEligibleActionIds(stateA).includes('aqua_grid'));
 
@@ -25,17 +27,41 @@ async function runTests() {
   assert.equal(stateA.year, 2);
   assert.ok(stateA.activeEvent !== null, 'Year 2 must resolve a deterministic event');
   assert.notEqual(stateA.valkar.lastMoveId, 'initial_posture', 'Valkar must execute a seeded move');
+  const year2Checksum = stateA.stateChecksum;
 
   stateA = dispatchCommand(stateA, { type: 'AUTHORIZE_DIRECTIVE', actionId: 'enclave_treaty' });
   stateA = dispatchCommand(stateA, { type: 'ADVANCE_YEAR' });
   assert.equal(stateA.year, 3);
 
-  // 2. Replay from Year 1 with recorded commandHistory and verify SHA-256 checkpoints match identically
-  const replay1 = await replayAndVerifyCampaign(stateA.seed, stateA.commandHistory);
+  // 2. TrustLayer Bridge Gate: allow verified primary precedent, reject fictionalized/unknown
+  const beforeGateChecksum = stateA.stateChecksum;
+  const afterRejectedFictional = dispatchCommand(stateA, {
+    type: 'APPLY_TRUTHLAYER_PRECEDENT',
+    recordId: 'tl_tartaria_fictionalized',
+  });
+  assert.equal(afterRejectedFictional.stateChecksum, beforeGateChecksum, 'Fictionalized record must be blocked');
+  assert.equal(afterRejectedFictional.appliedTruthLayerIds.length, 0);
+
+  const afterRejectedUnknown = dispatchCommand(afterRejectedFictional, {
+    type: 'APPLY_TRUTHLAYER_PRECEDENT',
+    recordId: 'tl_ingolstadt_post1790_unknown',
+  });
+  assert.equal(afterRejectedUnknown.stateChecksum, beforeGateChecksum, 'Unknown record must be blocked');
+
+  stateA = dispatchCommand(stateA, {
+    type: 'APPLY_TRUTHLAYER_PRECEDENT',
+    recordId: 'tl_chaco_dendro_850',
+  });
+  assert.ok(stateA.appliedTruthLayerIds.includes('tl_chaco_dendro_850'), 'Verified record must apply');
+  assert.notEqual(stateA.stateChecksum, beforeGateChecksum);
+
+  // 3. Replay from Year 1 with recorded commandHistory and verify SHA-256 checkpoints match identically
+  const replay1 = await replayAndVerifyCampaign(stateA.seed, stateA.commandHistory, undefined, stateA.scenarioId);
   const replay2 = await replayAndVerifyCampaign(
     stateA.seed,
     stateA.commandHistory,
-    replay1.checkpoints
+    replay1.checkpoints,
+    stateA.scenarioId
   );
 
   assert.equal(replay1.finalState.stateChecksum, stateA.stateChecksum);
@@ -43,19 +69,32 @@ async function runTests() {
   assert.equal(replay2.mismatchedYears.length, 0);
   assert.equal(replay1.finalState.rngCursor, stateA.rngCursor);
 
-  // 3. Different seed diverges deterministically
+  // 4. Deterministic Rewind to Year 3 restores exact start-of-Year-3 state before Year 3 precedent commands
+  const rewoundYear3 = await rewindCampaignToYear(stateA.seed, stateA.scenarioId, stateA.commandHistory, 3);
+  assert.equal(rewoundYear3.year, 3);
+  assert.ok(rewoundYear3.completedOneTimeProjects.includes('aqua_grid'));
+  assert.ok(!rewoundYear3.appliedTruthLayerIds.includes('tl_chaco_dendro_850'));
+  assert.ok(year2Checksum.length > 0);
+
+  // 5. Scenario Presets diverge deterministically from Standard Mandate
+  const aridState = createInitialState(4242, 'arid_crisis');
+  const stdState = createInitialState(4242, 'standard');
+  assert.ok(aridState.resources.water < stdState.resources.water, 'Arid crisis must start with tighter water');
+  assert.notEqual(aridState.stateChecksum, stdState.stateChecksum);
+
+  // 6. Different seed diverges deterministically
   const otherSeed = dispatchCommand(createInitialState(1893), { type: 'ADVANCE_YEAR' });
   const baseSeedAdvance = dispatchCommand(createInitialState(4242), { type: 'ADVANCE_YEAR' });
   assert.notEqual(otherSeed.stateChecksum, baseSeedAdvance.stateChecksum);
 
-  // 4. Enforce 3 directives/year quota
+  // 7. Enforce 3 directives/year quota
   let quotaState = createInitialState(4242);
   quotaState = dispatchCommand(quotaState, { type: 'AUTHORIZE_DIRECTIVE', actionId: 'aqua_grid' });
   quotaState = dispatchCommand(quotaState, { type: 'AUTHORIZE_DIRECTIVE', actionId: 'civic_charter' });
   quotaState = dispatchCommand(quotaState, { type: 'AUTHORIZE_DIRECTIVE', actionId: 'enclave_treaty' });
   assert.equal(getEligibleActionIds(quotaState).length, 0, 'Zero actions eligible after 3 directives');
 
-  // 5. Server advisor allowlist validation strips invented/locked IDs
+  // 8. Server advisor allowlist validation strips invented/locked IDs
   const eligible = getEligibleActionIds(stateA);
   const filtered = validateAndFilterDecision(
     {
@@ -75,9 +114,9 @@ async function runTests() {
   assert.deepEqual(filtered.advice.rejectedActionIds, ['aqua_grid', 'invented_superweapon']);
   assert.equal(filtered.primaryActionId, eligible[0]);
 
-  // 6. TruthLayer SHA-256 integrity & bridge compiler verification
+  // 9. TruthLayer SHA-256 integrity & bridge compiler verification
   const tlResults = await verifyTruthLayerIntegrity();
-  assert.ok(tlResults.length >= 10);
+  assert.ok(tlResults.length >= 12);
   assert.ok(tlResults.every((r) => r.sha256.length === 64));
   const compiledBridge = getCompiledBridgeEvents();
   assert.ok(compiledBridge.length >= 4);

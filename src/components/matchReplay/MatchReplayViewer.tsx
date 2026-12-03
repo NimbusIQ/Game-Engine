@@ -32,12 +32,13 @@ export const MatchReplayViewer: React.FC = () => {
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const currentFrame = telemetry.timeline[turnIndex] || telemetry.timeline[0];
-  const prevFrame = turnIndex > 0 ? telemetry.timeline[turnIndex - 1] : null;
+  const safeTurnIndex = Math.min(turnIndex, Math.max(0, telemetry.timeline.length - 1));
+  const currentFrame = telemetry.timeline[safeTurnIndex] || telemetry.timeline[0];
+  const prevFrame = safeTurnIndex > 0 ? telemetry.timeline[safeTurnIndex - 1] : null;
 
   // Auto-advance playback timer
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || telemetry.timeline.length <= 1) return;
     const intervalMs = Math.round(1300 / speed);
     const timer = setInterval(() => {
       setTurnIndex((prev) => {
@@ -45,7 +46,6 @@ export const MatchReplayViewer: React.FC = () => {
           setIsPlaying(false);
           return prev;
         }
-        setAnimProgress(0);
         return prev + 1;
       });
     }, intervalMs);
@@ -397,22 +397,26 @@ export const MatchReplayViewer: React.FC = () => {
               </button>
               <button
                 onClick={() => {
-                  if (turnIndex >= telemetry.timeline.length - 1 && !isPlaying) {
+                  if (telemetry.timeline.length <= 1) return;
+                  if (safeTurnIndex >= telemetry.timeline.length - 1 && !isPlaying) {
                     setTurnIndex(0);
                   }
                   setIsPlaying((p) => !p);
                 }}
-                className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                disabled={telemetry.timeline.length <= 1}
+                className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black font-bold text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                <span>{isPlaying ? 'Pause' : 'Play Replay'}</span>
+                <span>
+                  {telemetry.timeline.length <= 1 ? 'Single Turn' : isPlaying ? 'Pause' : 'Play Replay'}
+                </span>
               </button>
               <button
                 onClick={() => {
                   setIsPlaying(false);
                   setTurnIndex((i) => Math.min(telemetry.timeline.length - 1, i + 1));
                 }}
-                disabled={turnIndex >= telemetry.timeline.length - 1}
+                disabled={safeTurnIndex >= telemetry.timeline.length - 1}
                 className="p-2 rounded-lg bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-300 disabled:opacity-40"
                 title="Next Turn"
               >
@@ -424,8 +428,8 @@ export const MatchReplayViewer: React.FC = () => {
               <input
                 type="range"
                 min={0}
-                max={telemetry.timeline.length - 1}
-                value={turnIndex}
+                max={Math.max(0, telemetry.timeline.length - 1)}
+                value={safeTurnIndex}
                 onChange={(e) => {
                   setIsPlaying(false);
                   setTurnIndex(Number(e.target.value));

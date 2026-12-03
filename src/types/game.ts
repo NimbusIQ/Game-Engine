@@ -86,7 +86,7 @@ export interface GameModConfig {
 
 export interface McpHandshakeState {
   status: 'DISCONNECTED' | 'CONNECTING' | 'ESTABLISHED' | 'ERROR';
-  account: string; // manus.iam@nimbusroofing.com
+  account: string; // NIMBUS iQ AI MCP IAM endpoint
   protocolVersion: string;
   sessionToken: string;
   nimbusPoints: number;
@@ -105,3 +105,28 @@ export interface DriveFolderItem {
   gameData?: Partial<GameModConfig>;
   loreText?: string;
 }
+
+export interface NimbusSiteProfile {
+  domain: string;
+  brandName: string;
+  iamAccount: string;
+  tagline: string;
+  quote: string;
+  heroHeadline: string;
+  missionSummary: string;
+  seoDescription: string;
+  activeCorridors: string[];
+  publishedTruthLayerIds: string[];
+  publishedScenarioIds: string[];
+  updatedAt: string;
+}
+
+export interface NimbusAiDraft {
+  heroHeadline: string;
+  tagline: string;
+  missionSummary: string;
+  seoDescription: string;
+  featuredSectionNote: string;
+  model: string;
+}
+
